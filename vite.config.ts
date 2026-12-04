@@ -18,24 +18,25 @@ function gamePage(source = 'game.html'): Plugin {
     generateBundle() {
       const css: string[] = [];
       let html = readFileSync(path.resolve(import.meta.dirname, source), 'utf8');
-      html = html.replace(/<style>([\s\S]*?)<\/style>/g, (_match, body: string) => {
+      // Case-insensitive and attribute-tolerant; the final check below refuses anything left inline.
+      html = html.replace(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi, (_match, body: string) => {
         css.push(body);
         return '';
       });
       let attribute = 0;
-      html = html.replace(/\sstyle="([^"]*)"/g, (_match, rules: string) => {
+      html = html.replace(/\sstyle\s*=\s*"([^"]*)"/gi, (_match, rules: string) => {
         attribute += 1;
         const important = rules.split(';').map((rule) => rule.trim()).filter(Boolean).map((rule) => `${rule} !important;`);
         css.push(`[data-game-style="${attribute}"] { ${important.join(' ')} }`);
         return ` data-game-style="${attribute}"`;
       });
-      html = html.replace(/<script>([\s\S]*?)<\/script>/g, (_match, body: string) => {
+      html = html.replace(/<script\b(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script\s*>/gi, (_match, body: string) => {
         const ref = this.emitFile({ type: 'asset', name: 'game.js', source: body });
         return `<script src="/${this.getFileName(ref)}"></script>`;
       });
       const sheet = this.emitFile({ type: 'asset', name: 'game.css', source: css.join('\n') });
       html = html.replace('</head>', `  <link rel="stylesheet" href="/${this.getFileName(sheet)}">\n</head>`);
-      if (/<script>|<style>|\sstyle="|\son[a-z]+="/.test(html)) this.error(`${source} still has inline code the CSP would block`);
+      if (/<style\b|<script\b(?![^>]*\bsrc\s*=)|\sstyle\s*=|\son[a-z]+\s*=/i.test(html)) this.error(`${source} still has inline code the CSP would block`);
       this.emitFile({ type: 'asset', fileName: 'game.html', source: html });
     },
   };
