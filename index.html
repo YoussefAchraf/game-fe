@@ -10,6 +10,17 @@
   <body>
     <noscript>This application requires JavaScript.</noscript>
     <div id="root"></div>
+    <!-- Game modal: kept outside the React root. Wired by src/shared/lib/gameModal.ts (styles: src/styles/gameModal.css),
+         opened on first load and from the "Game" nav links. The game itself is game.html, loaded in the iframe. -->
+    <div id="game-modal">
+      <dialog aria-labelledby="game-modal-title">
+        <header>
+          <h2 id="game-modal-title" data-game-title>Pingu sauve la plan&egrave;te</h2>
+          <button type="button" data-game-close aria-label="Fermer le jeu">&times;</button>
+        </header>
+        <iframe title="Pingu sauve la plan&egrave;te" allow="fullscreen; autoplay" src="about:blank"></iframe>
+      </dialog>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

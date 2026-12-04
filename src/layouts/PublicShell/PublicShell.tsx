@@ -1,6 +1,7 @@
 /**
  * LAYER    layouts/PublicShell  (visitor shell - never imports features)
- * ROLE     UI-DESIGN 3.2 #1: top bar (logo, Map / How it works / For organizations, language, theme, Sign in,
+ * ROLE     UI-DESIGN 3.2 #1: top bar (logo, Map / How it works / For organizations / Game (reopens the
+ *          game modal of index.html), language, theme, Sign in,
  *          Get started) that is transparent over the landing hero and turns solid after 8 px of scroll;
  *          on phones the links move into a drawer. Footer with data sources (Open-Meteo, OpenStreetMap).
  */
@@ -17,6 +18,7 @@ import { IconButton } from '@/shared/components/IconButton/IconButton';
 import { Logo } from '@/shared/components/Logo/Logo';
 import { LanguageSwitch, ThemeToggleButton } from '@/shared/components/Preferences/Preferences';
 import { useScrolled } from '@/shared/hooks/useScrolled';
+import { openGame } from '@/shared/lib/gameModal';
 
 export function PublicShell(): ReactElement {
   const { t } = useTranslation();
@@ -41,6 +43,9 @@ export function PublicShell(): ReactElement {
       <Link to={paths.landingOrganizations} className={styles.link}>
         {t(data.orgsKey)}
       </Link>
+      <button type="button" className={`${styles.link} ${styles.linkButton}`} aria-haspopup="dialog" title={t(data.gameOpenKey)} onClick={openGame}>
+        {t(data.gameKey)}
+      </button>
     </>
   );
 

@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pingu sauve la planète</title>
+  <style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0b0f14; color: #fff; font: 15px "Trebuchet MS", system-ui, sans-serif; min-height: 100vh; display: grid; place-items: center; padding: 12px; user-select: none; }
+main { width: min(1100px, 100%, max(480px, calc((100vh - 140px) * 16 / 9))); }
+header { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; font-weight: 700; }
+h1 { font-size: 20px; color: #7dffa8; margin-right: auto; }
+progress { width: 160px; height: 16px; vertical-align: middle; accent-color: #22c55e; }
+footer { text-align: center; margin-top: 8px; color: #9fb3c8; font-size: 13px; }
+
+#cadre { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; border: 2px solid #334155; }
+#carte { position: relative; width: 960px; height: 540px; transform-origin: 0 0; overflow: hidden; touch-action: none; cursor: crosshair;
+  /* terrain pollué : tout ce qui est hors de la zone */
+  background: radial-gradient(circle at 20% 30%, #7a5a1e88, transparent 30%), radial-gradient(circle at 80% 70%, #5b3a6e88, transparent 35%), #3b2f1d; }
+
+#zone, #suivante { position: absolute; border-radius: 50%; pointer-events: none; }
+#zone { border: 4px solid #4ade80; background: radial-gradient(circle, #dff6ff, #9fd8f0 60%, #7cc4a0); box-shadow: 0 0 30px #4ade80; }
+#suivante { border: 3px dashed #fff; z-index: 2; }
+
+.danger, .objet { position: absolute; border-radius: 50%; display: grid; place-items: center; }
+.danger { z-index: 2; font-size: 30px; text-align: center; pointer-events: none; }
+.danger small { display: block; font: 700 11px monospace; }
+.agitee { background: repeating-radial-gradient(circle, #1565c0 0 8px, #42a5f5 8px 14px); animation: vague .8s linear infinite alternate; }
+.polluee { background: radial-gradient(circle, #111 20%, #4b3d12 60%, #6b7d2a); animation: bulle 1.6s ease-in-out infinite alternate; }
+.radiation { background: radial-gradient(circle, #fff35c, #b6ff00 50%, #3a5a0088); box-shadow: 0 0 35px #d4ff00; animation: bulle .45s ease-in-out infinite alternate; color: #111; }
+.bientot { opacity: .35; outline: 4px dashed #ff3b3b; animation: clignote .3s steps(2) infinite; }
+@keyframes vague { to { scale: 1.1; } }
+@keyframes bulle { to { scale: 1.08; } }
+@keyframes clignote { 50% { opacity: .75; } }
+
+.objet { width: 34px; height: 34px; border: 2px solid #fff; background: #0f172acc; font-size: 19px; z-index: 3; pointer-events: none; }
+
+#pingu { position: absolute; left: 0; top: 0; width: 38px; height: 41px; z-index: 4; pointer-events: none; }
+#pingu svg { display: block; filter: drop-shadow(0 4px 4px #0008); }
+#pingu.protege { filter: drop-shadow(0 0 10px #38bdf8) drop-shadow(0 0 10px #38bdf8); }
+#pingu.blesse { animation: clignote .2s steps(2) infinite; }
+
+#voile { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .3s; box-shadow: inset 0 0 120px 40px #8a1c1c; }
+#alerte { position: absolute; z-index: 6; left: 50%; top: 14px; transform: translateX(-50%); white-space: nowrap; font-weight: 900; padding: 8px 18px; border-radius: 99px; background: #e11d48; pointer-events: none; }
+#alerte:empty { display: none; }
+
+#ecran { position: absolute; inset: 0; z-index: 9; width: 100%; height: 100%; border: 0; background: #0b0f14ee; color: #fff; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px; padding: 40px; line-height: 1.7; }
+#ecran:not([open]) { display: none; }
+#retour { background: #334155; }
+#ecran h2 { font-size: 40px; color: #7dffa8; }
+#jouer, #retour { font: 700 20px inherit; font-family: inherit; padding: 12px 40px; border: 0; border-radius: 99px; background: #22c55e; color: #fff; cursor: pointer; }
+
+/* ===== Menu des mondes ===== */
+#menu { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; background: linear-gradient(#0b1b3a, #0b0f14); cursor: default; }
+#menu[hidden] { display: none; }
+#menu h2 { font-size: 32px; color: #7dffa8; }
+#mondes { display: flex; gap: 14px; }
+.monde { width: 164px; height: 220px; border: 3px solid #fff4; border-radius: 18px; color: #fff; font: 700 16px "Trebuchet MS", system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px; cursor: pointer; transition: transform .2s, border-color .2s; text-shadow: 0 2px 4px #000; }
+.monde:hover, .monde:focus-visible { transform: translateY(-10px) scale(1.04); border-color: #fff; }
+.monde span { font-size: 58px; }
+.monde small { font-weight: 400; font-size: 12px; }
+.monde.fini { border-color: #4ade80; box-shadow: 0 0 20px #4ade80; }
+#decor span { position: absolute; font-size: 30px; opacity: .45; pointer-events: none; }
+.feu { background: radial-gradient(circle, #fff3a0, #ff8a00 45%, #c81e0088); box-shadow: 0 0 35px #ff6a00; animation: bulle .3s ease-in-out infinite alternate; }
+.fumee { background: radial-gradient(circle, #333e, #777b 60%, #9993); animation: bulle 1.4s ease-in-out infinite alternate; }
+.trafic { background: radial-gradient(circle, #475569, #1e293bdd); border: 3px dashed #facc15; }
+.chimie { background: radial-gradient(circle, #e879f9, #7e22ce 60%, #3b076488); animation: bulle .7s ease-in-out infinite alternate; }
+.bruit { background: repeating-radial-gradient(circle, #fb7185 0 6px, #fb718533 6px 14px); animation: vague .25s linear infinite alternate; }
+
+/* ===== Vue 3D ===== */
+:root { --angle: 48deg; }
+#scene { position: relative; width: 960px; height: 540px; transform-origin: 0 0; overflow: hidden; perspective: 1100px; touch-action: none;
+  background: linear-gradient(#050a1f, #1c3a6b 22%, #0b0f14 70%); }
+#carte { position: absolute; inset: 0; overflow: visible; transform-origin: 50% 50%; transform-style: preserve-3d; border-radius: 26px;
+  transform: translateY(-18px) rotateX(var(--angle)) scale(.82); box-shadow: 0 26px 0 #1a130b, 0 50px 60px #000a; }
+#objets, #decor { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+#sol { position: absolute; inset: 0; overflow: hidden; border-radius: 26px; pointer-events: none; }
+.danger { transform: translateZ(9px); transform-style: preserve-3d; }
+.danger span { display: block; font-size: 44px; transform-origin: 50% 100%; transform: translate3d(0, -22px, 20px) rotateX(calc(-1 * var(--angle))); text-shadow: 0 3px 4px #000a; }
+.objet { transform-origin: 50% 100%; animation: flotte 1s ease-in-out infinite alternate; }
+@keyframes flotte { from { transform: translateZ(8px) rotateX(-48deg); } to { transform: translateZ(22px) rotateX(-48deg); } }
+#decor span { opacity: .95; font-size: 44px; transform-origin: 50% 100%; transform: translateZ(11px) rotateX(calc(-1 * var(--angle))); filter: drop-shadow(0 6px 3px #0006); }
+#pingu { height: 41px; transform-origin: 50% 100%; }
+#ombre { position: absolute; left: 0; top: 0; width: 44px; height: 22px; border-radius: 50%; background: #0007; pointer-events: none; }
+
+/* ===== Maisons ===== */
+#maisons, .maison { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+.plancher { position: absolute; background: repeating-linear-gradient(90deg, #b08150 0 14px, #8f6439 14px 16px); transform: translateZ(2px); }
+.mur { position: absolute; background: linear-gradient(#0000 0 6px, #0002 6px), repeating-linear-gradient(0deg, #e9d3b0 0 14px, #c9ac82 14px 16px); border: 2px solid #6b4a2b; transition: opacity .25s; }
+.fond, .facade { transform-origin: 50% 100%; transform: rotateX(-90deg); }
+.fond::after { content: "🪟   🪟"; display: block; text-align: center; font-size: 22px; line-height: 56px; }
+.flanc { filter: brightness(.8); }
+.gauche { transform-origin: 100% 50%; transform: rotateY(90deg); }
+.droit { transform-origin: 100% 50%; transform: rotateY(90deg); }
+.toit { position: absolute; display: grid; place-items: center; font: 700 14px monospace; color: #fff; border: 3px solid #7a1f14; border-radius: 6px; background: repeating-linear-gradient(0deg, #c0392b 0 12px, #962d22 12px 15px); transform: translateZ(64px); transition: opacity .25s; }
+.dedans .toit { opacity: .08; }
+.dedans .facade { opacity: .3; }
+.dedans .flanc { opacity: .55; }
+
+/* ===== Décors réalistes ===== */
+#terrain { position: absolute; inset: 0; }
+#terrain div { position: absolute; }
+#zone { background: #ffffff12 !important; box-shadow: 0 0 0 1400px #4a2d0599, 0 0 30px #4ade80, inset 0 0 40px #4ade8088; }
+.terrain-ville { background: repeating-linear-gradient(90deg, #0000 0 39px, #0002 39px 40px), repeating-linear-gradient(0deg, #0000 0 39px, #0002 39px 40px), #a9a9a4; }
+.route { background: #3b3e43; box-shadow: 0 0 0 7px #d3d1ca; }
+.horizontale::after, .verticale::after { content: ""; position: absolute; }
+.horizontale::after { left: 0; right: 0; top: 43px; height: 4px; background: repeating-linear-gradient(90deg, #f4f4f4 0 26px, #0000 26px 48px); }
+.verticale::after { top: 0; bottom: 0; left: 43px; width: 4px; background: repeating-linear-gradient(0deg, #f4f4f4 0 26px, #0000 26px 48px); }
+.carrefour { background: #3b3e43; }
+.terrain-jardin, .terrain-foret { background: radial-gradient(#ffffff14 1px, #0000 2px) 0 0/11px 13px, radial-gradient(#0002 1px, #0000 2px) 4px 6px/9px 8px, #5c9e3f; }
+.terrain-foret { background-color: #355f2c; }
+.allee { background: radial-gradient(#0002 2px, #0000 3px) 0 0/12px 10px, #d8c39a; border-radius: 6px; }
+.terre { background-color: #84684a; }
+.bassin { border-radius: 50%; border: 9px solid #9a958c; background: repeating-radial-gradient(ellipse, #3d9ac4 0 9px, #5bb6da 9px 14px); }
+.massif { border-radius: 50%; background-color: #4a3220; background-size: 13px 12px; }
+.fleur0 { background-image: radial-gradient(#ffd400 2px, #e8345a 3px, #0000 5px); }
+.fleur1 { background-image: radial-gradient(#fff 2px, #8e44d6 3px, #0000 5px); }
+.fleur2 { background-image: radial-gradient(#f39c12 2px, #ffe54a 3px, #0000 5px); }
+.terrain-ocean { background: repeating-radial-gradient(ellipse at 30% 40%, #14608a 0 14px, #1a6f9c 14px 24px); }
+.glacon { background: linear-gradient(135deg, #fff, #c4e6f5); border: 3px solid #8fc4dd; clip-path: polygon(12% 8%, 60% 0, 96% 28%, 88% 82%, 45% 100%, 4% 70%); }
+.terrain-classe { background: repeating-linear-gradient(90deg, #0000 0 78px, #0003 78px 80px), repeating-linear-gradient(0deg, #b9854f 0 18px, #a8743f 18px 20px); }
+
+.volume { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+.volume div, .volume i { position: absolute; }
+.face { background: var(--c); border: 1px solid #0005; }
+.avant { transform-origin: 50% 100%; transform: rotateX(-90deg); }
+.cote { transform-origin: 100% 50%; transform: rotateY(90deg); filter: brightness(.72); }
+.dessus { filter: brightness(1.15); }
+.immeuble { --c: #b9a58c; }
+.ton1 { --c: #8d9aa8; }
+.ton2 { --c: #a8604a; }
+.immeuble .avant { background: repeating-linear-gradient(90deg, #0000 0 5px, var(--c) 5px 8px, #0000 8px 16px), repeating-linear-gradient(0deg, var(--c) 0 7px, #9fd0ee 7px 17px); }
+.immeuble .avant, .immeuble .cote { background-color: var(--c); }
+.immeuble .cote { background-image: repeating-linear-gradient(90deg, #0000 0 10px, #5f87a8 10px 16px); }
+.immeuble .dessus { background: #6d6a66; }
+.voiture { --c: #c0392b; }
+.bleu { --c: #1f5fa8; } .jaune { --c: #e5b414; } .blanc { --c: #e8e8e8; }
+.vitres { --c: #9cc9e0; }
+.lampadaire { --c: #2f3338; }
+.lampadaire .dessus { background: #fff3a8; box-shadow: 0 0 16px 8px #ffe97a; }
+.haie { --c: #2f6b2a; }
+.banc { --c: #8a5a2e; }
+.tronc-coupe { --c: #6f4a2a; }
+.iceberg { --c: #d6eef8; }
+.tableau { --c: #7a5230; }
+.tableau .avant { background: #1f4a36; border: 6px solid #7a5230; }
+.tableau .avant::after { content: "Protégeons la planète"; display: block; color: #eee; font: italic 22px cursive; text-align: center; margin-top: 22px; }
+.table { --c: #c99a5f; } .pied { --c: #55585c; } .chaise { --c: #3566a8; } .armoire { --c: #8b6a45; }
+.ombre-arbre { border-radius: 50%; background: #0006; transform: translateZ(1px); }
+.plan { transform-style: preserve-3d; transform-origin: 50% 100%; }
+.tronc { left: 44%; bottom: 0; width: 12%; height: 45%; background: linear-gradient(90deg, #4a2f1a, #8a5c36, #4a2f1a); }
+.feuilles { left: 0; top: 0; width: 100%; height: 70%; border-radius: 48% 52% 45% 55%; background: radial-gradient(circle at 35% 30%, #8fcf5a, #0000 35%), radial-gradient(circle at 65% 60%, #2f6b25, #0000 40%), #4c9235; }
+.sapin .feuilles { height: 82%; border-radius: 0; clip-path: polygon(50% 0, 74% 34%, 64% 34%, 86% 66%, 72% 66%, 100% 100%, 0 100%, 28% 66%, 14% 66%, 36% 34%, 26% 34%); background: linear-gradient(90deg, #1c4a26, #357a3c, #163b1e); }
+
+/* ===== Menu animé ===== */
+#menu { justify-content: flex-start; gap: 9px; padding-top: 12px; overflow: hidden; background: linear-gradient(#0b1b4a, #3b6fc4 60%, #a9dcff); }
+#menu > *:not(#film) { position: relative; z-index: 1; }
+#menu h2 { font-size: 26px; text-shadow: 0 3px 8px #000a; }
+#film { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#film i { position: absolute; display: block; }
+.neige { inset: -200px 0 0; background-image: radial-gradient(#fff 2px, #0000 3px), radial-gradient(#fff 1px, #0000 2px); background-size: 120px 100px, 70px 80px; animation: tombe 9s linear infinite; opacity: .6; }
+@keyframes tombe { to { translate: 0 200px; } }
+.colline { bottom: -90px; left: -240px; width: 1440px; height: 170px; background: radial-gradient(ellipse 120px 100px at 50% 100%, #fff 98%, #0000) 0 100%/240px 100%; animation: defile 7s linear infinite; }
+@keyframes defile { to { translate: 240px 0; } }
+#acteur { position: absolute; bottom: 8px; left: -90px; text-align: center; animation: traverse 11s linear infinite; }
+#acteur .corps { display: block; animation: bond .55s ease-in-out infinite alternate; }
+@keyframes traverse { to { left: 1010px; } }
+@keyframes bond { from { translate: 0 0; rotate: -7deg; } to { translate: 0 -22px; rotate: 7deg; } }
+.nom-pingu { font: 700 12px system-ui, sans-serif; background: #000b; color: #fff; border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
+
+#vestiaire { display: flex; gap: 16px; align-items: center; background: #071022cc; border: 1px solid #ffffff44; border-radius: 16px; padding: 8px 18px; text-align: left; font-size: 12px; }
+#apercu-perso { width: 90px; text-align: center; }
+#vestiaire .ligne { display: flex; gap: 5px; align-items: center; margin: 4px 0; }
+#vestiaire .ligne > span { width: 64px; font-weight: 700; }
+#champ-nom { font: 700 14px inherit; padding: 4px 10px; border-radius: 8px; border: 2px solid #7dffa8; width: 180px; user-select: text; }
+#vestiaire button { font: 700 12px system-ui, sans-serif; color: #fff; background: #1e293b; border: 2px solid #475569; border-radius: 8px; padding: 3px 8px; cursor: pointer; }
+#vestiaire button.pastille { width: 22px; height: 22px; padding: 0; border-radius: 50%; }
+#vestiaire button.choisi { border-color: #fff; box-shadow: 0 0 0 2px #22c55e; }
+
+.monde { height: 178px; gap: 5px; justify-content: flex-end; font-size: 15px; }
+.apercu { position: relative; width: 100%; height: 88px; border-radius: 10px; overflow: hidden; }
+.apercu i, .apercu b { position: absolute; display: block; font-style: normal; text-shadow: none; }
+.monde .apercu b { font-size: 26px; }
+.apercu-ville { background: linear-gradient(#5b6b8c, #c9b8a8); }
+.tour { bottom: 18px; width: 30px; background: repeating-linear-gradient(0deg, #34435e 0 6px, #ffe37a 6px 10px); animation: lumiere 1.6s steps(2) infinite; }
+.t1 { left: 12px; height: 44px; } .t2 { left: 54px; height: 62px; animation-delay: .5s; } .t3 { left: 96px; height: 36px; animation-delay: 1s; }
+@keyframes lumiere { 50% { filter: brightness(1.35); } }
+.chaussee { left: 0; right: 0; bottom: 0; height: 18px; background: #33363c; }
+.roule { bottom: 2px; animation: roule 3s linear infinite; }
+@keyframes roule { from { left: 100%; } to { left: -35px; } }
+.apercu-foret { background: linear-gradient(#5a1c0a, #d9691e); }
+.sap { bottom: 2px; } .monde .apercu .sap { font-size: 46px; } .s1 { left: 2px; } .s2 { left: 48px; } .s3 { left: 94px; }
+.flamme { bottom: 0; animation: brule .35s ease-in-out infinite alternate; } .f1 { left: 32px; } .f2 { left: 82px; animation-delay: .15s; }
+@keyframes brule { to { scale: 1.35; translate: 0 -5px; } }
+.apercu-jardin { background: linear-gradient(#8fd8ff 55%, #5ca83f 55%); }
+.soleil { top: 2px; right: 6px; animation: tourne 8s linear infinite; }
+@keyframes tourne { to { rotate: 360deg; } }
+.fleur { bottom: 4px; transform-origin: bottom; animation: penche 1.4s ease-in-out infinite alternate; } .g1 { left: 10px; } .g2 { left: 56px; animation-delay: .4s; } .g3 { left: 100px; animation-delay: .8s; }
+@keyframes penche { from { rotate: -12deg; } to { rotate: 12deg; } }
+.vole { top: 18px; animation: vole 4s ease-in-out infinite alternate; }
+@keyframes vole { from { left: 0; translate: 0 0; } to { left: 100px; translate: 0 14px; } }
+.apercu-ocean { background: linear-gradient(#9fdcff 35%, #0e5f8f 35%); }
+.onde { left: -40px; right: -40px; height: 30px; background: radial-gradient(circle at 50% 100%, #2f8fc0 60%, #0000 62%) 0 100%/40px 100%; animation: ondule 1.8s linear infinite; }
+.o1 { bottom: 30px; } .o2 { bottom: -4px; animation-direction: reverse; }
+@keyframes ondule { to { translate: 40px 0; } }
+.nage { bottom: 16px; animation: roule 4s linear infinite; }
+.apercu-ile { background: linear-gradient(#7fd3ff 55%, #1287a8 55%); }
+.sable { left: 20px; right: 20px; bottom: 8px; height: 30px; border-radius: 50%; background: #f2d48a; }
+.monde .apercu .palmier { font-size: 46px; left: 46px; bottom: 20px; transform-origin: bottom; animation: penche 2s ease-in-out infinite alternate; }
+
+/* ===== Saut ===== */
+#pingu .corps { display: block; }
+#etiquette { position: absolute; z-index: 4; translate: -50% -100%; pointer-events: none; }
+#menu:not([hidden]) ~ #etiquette { display: none; }
+#saut { font: 700 14px system-ui, sans-serif; margin-left: 10px; padding: 5px 18px; border: 0; border-radius: 99px; background: #22c55e; color: #fff; cursor: pointer; }
+#saut:disabled { background: #475569; }
+
+/* ===== L'île ===== */
+.terrain-ile { background: repeating-radial-gradient(ellipse at 50% 50%, #1590b0 0 16px, #1aa0be 16px 26px); }
+.plage { left: 40px; top: 25px; width: 880px; height: 490px; border-radius: 48% 52% 46% 54%; background: radial-gradient(#0000001a 1px, #0000 2px) 0 0/9px 11px, #efd596; border: 16px solid #d9f4f2; }
+.herbe { left: 250px; top: 130px; width: 440px; height: 270px; border-radius: 55% 45% 50% 50%; background: radial-gradient(#fff2 1px, #0000 2px) 0 0/10px 12px, #6fae45; }
+.lagon { left: 330px; top: 340px; width: 120px; height: 70px; border-radius: 50%; background: #35b6c9; border: 6px solid #f6e6b4; }
+.palme .tronc { height: 70%; }
+.palme .feuilles { height: 48%; border-radius: 0; background: #2f8a3a; clip-path: polygon(50% 45%, 0 70%, 15% 25%, 45% 38%, 28% 0, 55% 22%, 82% 0, 62% 38%, 90% 22%, 100% 72%); }
+.rocher { --c: #8d8a85; }
+
+/* ===== Carte des mondes ===== */
+#menu { gap: 4px; padding-top: 10px; }
+#menu h2 { font-size: 22px; }
+#menu .barre { display: flex; gap: 14px; align-items: center; }
+#bouton-vestiaire, .fermer { font: 700 13px system-ui, sans-serif; color: #fff; background: #1e293b; border: 2px solid #7dffa8; border-radius: 99px; padding: 5px 16px; cursor: pointer; }
+#progres { font-weight: 700; background: #000a; border-radius: 99px; padding: 5px 14px; }
+#menu > #vestiaire { position: absolute; top: 80px; z-index: 6; background: #071022f5; }
+#menu > #vestiaire[hidden], #niveaux[hidden] { display: none; }
+#menu > #mondes { position: relative; display: block; width: 920px; height: 400px; margin-top: 14px; border-radius: 40% 45% 38% 44% / 30% 34% 30% 36%; background: radial-gradient(#fff2 1px, #0000 2px) 0 0/12px 14px, #6aa957cc; border: 10px solid #f2dfa4; }
+.chemin { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 6; stroke-dasharray: 4 14; stroke-linecap: round; animation: marche 1.2s linear infinite; }
+@keyframes marche { to { stroke-dashoffset: -18; } }
+#mondes .monde { position: absolute; width: 180px; height: 160px; gap: 2px; padding: 6px; font-size: 14px; background: #0b1630e6; justify-content: flex-start; overflow: visible; }
+#mondes .monde .apercu { height: 82px; flex: none; zoom: 1; }
+#mondes .monde:hover, #mondes .monde:focus-visible { transform: scale(1.06); z-index: 3; }
+.monde .etat { font-size: 12px; border-radius: 99px; padding: 1px 10px; text-shadow: none; }
+.monde .etoiles { font-size: 13px; color: #ffd60a; }
+#mondes .e0 { border-color: #ef4444; animation: alarme 1s ease-in-out infinite alternate; } .e0 .etat { background: #dc2626; }
+#mondes .e1 { border-color: #f97316; } .e1 .etat { background: #ea580c; }
+#mondes .e2 { border-color: #facc15; } .e2 .etat { background: #a16207; }
+#mondes .e3 { border-color: #4ade80; box-shadow: 0 0 22px #4ade80; } .e3 .etat { background: #15803d; }
+@keyframes alarme { to { box-shadow: 0 0 22px #ef4444; } }
+#mondes .ici { z-index: 2; }
+.pion { position: absolute; right: -30px; top: 38px; text-align: center; pointer-events: none; animation: bond .6s ease-in-out infinite alternate; z-index: 4; }
+.pion svg { display: block; margin: 0 auto; filter: drop-shadow(0 6px 4px #0009); }
+.bulle-pion { display: block; font: 700 11px system-ui, sans-serif; background: #fff; color: #10203f; border-radius: 99px; padding: 2px 8px; white-space: nowrap; text-shadow: none; }
+#niveaux { position: absolute; inset: 0; z-index: 7 !important; background: #020617cc; display: flex; align-items: center; justify-content: center; }
+.boite-niveaux { background: #0f1d3d; border: 3px solid #7dffa8; border-radius: 20px; padding: 22px 30px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.boite-niveaux h3 { font-size: 26px; }
+.choix { display: flex; gap: 14px; }
+.choix button { width: 160px; height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: 700 16px system-ui, sans-serif; color: #fff; background: #1e293b; border: 3px solid #475569; border-radius: 16px; cursor: pointer; }
+.choix button span { font-size: 34px; }
+.choix button:hover:enabled { border-color: #fff; transform: translateY(-5px); }
+.choix button:disabled { opacity: .45; cursor: not-allowed; }
+#acteur { z-index: 0; }
+#mondes .monde .bulle-pion { font-size: 11px; }
+#menu > #niveaux { position: absolute; }
+#menu > #niveaux[hidden] { display: none; }
+
+/* ===== Menu principal, fenêtres et commandes ===== */
+main { width: min(1100px, 100%, max(480px, calc((100vh - 190px) * 16 / 9))); }
+.haut { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; }
+#commandes { display: flex; gap: 6px; }
+#commandes[hidden], #accueil[hidden], #fenetre[hidden], #fin-jeu[hidden] { display: none; }
+#commandes button { font: 700 13px system-ui, sans-serif; color: #fff; background: #1e293b; border: 2px solid #475569; border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+#commandes button:disabled { opacity: .4; cursor: default; }
+#commandes #b-sortir { background: #b91c1c; border-color: #ef4444; }
+#accueil, #fin-jeu { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; text-align: center; overflow: hidden; background: linear-gradient(#0b1b4a, #3b6fc4 60%, #a9dcff); }
+#accueil h2 { font-size: 46px; color: #7dffa8; text-shadow: 0 4px 0 #064e3b, 0 8px 20px #000a; }
+#accueil > button, #b-revenir { width: 270px; font: 700 17px system-ui, sans-serif; color: #fff; background: #0f172aee; border: 2px solid #7dd3fc; border-radius: 99px; padding: 9px; cursor: pointer; transition: transform .15s; }
+#accueil > button:hover:enabled, #b-revenir:hover { transform: scale(1.06); background: #0369a1; }
+#accueil > button:disabled { opacity: .45; cursor: default; }
+#accueil > #b-quitter { border-color: #f87171; }
+#qui { font-weight: 700; background: #000a; padding: 3px 14px; border-radius: 99px; }
+#fin-jeu { z-index: 25; }
+#fenetre { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: #020617bb; }
+.cadre-fenetre { min-width: 380px; max-width: 640px; background: #0f1d3d; border: 3px solid #7dffa8; border-radius: 20px; padding: 20px 28px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.contenu { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.rangee { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.rangee button { font: 700 15px system-ui, sans-serif; color: #fff; background: #334155; border: 0; border-radius: 99px; padding: 9px 20px; cursor: pointer; }
+.rangee button.oui { background: #16a34a; }
+.rangee button.non { background: #dc2626; }
+#pseudo { font: 700 16px system-ui, sans-serif; padding: 8px 14px; border-radius: 10px; border: 2px solid #7dd3fc; user-select: text; }
+.reglage { display: flex; justify-content: space-between; align-items: center; gap: 20px; width: 300px; font-weight: 700; }
+.reglage input[type=checkbox] { width: 20px; height: 20px; }
+#b-principal { font: 700 13px system-ui, sans-serif; color: #fff; background: #1e293b; border: 2px solid #7dd3fc; border-radius: 99px; padding: 5px 16px; cursor: pointer; }
+#scene.pause *:not(#fenetre):not(#fenetre *) { animation-play-state: paused !important; }
+#scene.sans-animations #film *, #scene.sans-animations .apercu *, #scene.sans-animations #accueil * { animation: none !important; }
+#scene.sans-animations #acteur { display: none; }
+.decor-accueil { position: absolute; inset: 0; pointer-events: none; }
+.decor-accueil i { position: absolute; display: block; }
+#accueil > *:not(.decor-accueil) { position: relative; z-index: 1; }
+#marcheur { position: absolute; left: 130px; bottom: 80px; animation: bond .6s ease-in-out infinite alternate; }
+#scene.sans-animations .decor-accueil * { animation: none !important; }
+
+/* ===== Fond de page au choix, coins, taille, personnalisation ===== */
+:root { --page: #05070d; --texte: #fff; --doux: #9fb3c8; --titre: #7dffa8; --ciel1: #030712; --ciel2: #111c33; --ciel3: #26354f; }
+body { background: var(--page); color: var(--texte); display: flex; transition: background-color .3s; }
+main { margin: auto; flex: none; }
+h1 { color: var(--titre); }
+footer { color: var(--doux); }
+#scene { color: #fff; }
+#menu, #accueil, #fin-jeu { background: linear-gradient(var(--ciel1), var(--ciel2) 60%, var(--ciel3)); }
+.haut { flex-wrap: wrap; }
+#taille { display: flex; align-items: center; gap: 5px; }
+#taille button { font: 700 13px system-ui, sans-serif; color: #fff; background: #1e293b; border: 2px solid #475569; border-radius: 8px; padding: 4px 8px; cursor: pointer; }
+#taille output { min-width: 44px; text-align: center; font-size: 13px; }
+#banque { background: #000c; color: #ffd60a; border-radius: 99px; padding: 3px 14px; margin-left: auto; }
+.objet.piece { width: 30px; height: 30px; border-color: #ffd60a; background: #7c5e00cc; }
+#texte { line-height: 1.9; font-size: 17px; }
+#ecran { gap: 12px; }
+#menu > #vestiaire { top: 74px; left: 50%; translate: -50% 0; width: 860px; justify-content: center; }
+#apercu-perso { width: 120px; flex: none; }
+#vestiaire .ligne { flex-wrap: wrap; margin: 7px 0; }
+#vestiaire .ligne > span { width: 58px; }
+#vestiaire button { padding: 4px 7px; }
+#couleur-libre { width: 40px; height: 26px; border: 2px solid #fff; border-radius: 8px; background: none; cursor: pointer; }
+#genre, #age, #r-langue { font: 700 15px system-ui, sans-serif; padding: 7px 12px; border-radius: 10px; border: 2px solid #7dd3fc; width: 230px; color: #0f172a; background: #fff; }
+#r-langue { width: 130px; padding: 4px 8px; }
+#erreur { color: #fca5a5; font-weight: 700; min-height: 18px; }
+.cadre-fenetre { max-height: 520px; overflow-y: auto; gap: 9px; padding: 16px 26px; }
+.contenu { gap: 6px; max-width: 480px; line-height: 1.5; }
+
+/* ===== Tout à l'intérieur du jeu : plus de cadre autour ===== */
+body { padding: 0; background: linear-gradient(var(--ciel1) var(--vide, 0px), var(--ciel2) calc(var(--vide, 0px) + var(--hauteur, 100vh) * .6), var(--ciel3) calc(var(--vide, 0px) + var(--hauteur, 100vh))) fixed var(--ciel3); }
+body.en-jeu { background: linear-gradient(#050a1f var(--vide, 0px), #1c3a6b calc(var(--vide, 0px) + var(--hauteur, 100vh) * .22), #0b0f14 calc(var(--vide, 0px) + var(--hauteur, 100vh) * .7)) fixed #0b0f14; }
+main { margin: auto auto 0; }
+main.reduit { margin: auto; }
+#cadre { border: 0; border-radius: 0; }
+#scene > header { position: absolute; left: 0; right: 0; top: 0; z-index: 24; margin: 0; padding: 8px 12px; row-gap: 5px; column-gap: 8px; pointer-events: none; text-shadow: 0 2px 4px #000; }
+#scene > header button { pointer-events: auto; }
+#scene .haut { flex-wrap: nowrap; }
+#scene h1 { font-size: 17px; color: #7dffa8; white-space: nowrap; }
+#scene > header label, #phase:not(:empty), #score:not(:empty), #taille output { background: #000a; border-radius: 99px; padding: 2px 10px; font-size: 13px; }
+#scene progress { width: 130px; height: 13px; }
+#commandes button, #taille button { padding: 3px 8px !important; font-size: 12px !important; }
+#banque { font-size: 13px; text-shadow: none; }
+#alerte { top: 78px; }
+#saut { position: absolute; left: 14px; bottom: 12px; z-index: 24; margin: 0; padding: 10px 24px; font-size: 15px; border: 2px solid #fff; box-shadow: 0 4px 0 #14532d; }
+#saut[hidden] { display: none; }
+#aide { position: absolute; right: 14px; bottom: 12px; z-index: 24; width: 48px; height: 48px; font: 900 30px Georgia, serif; color: #3b2300; background: linear-gradient(#ffe566, #ffa91c); border: 3px solid #fff; border-radius: 14px 14px 4px 14px; box-shadow: 0 5px 0 #8a4b00, 0 0 18px #ffc93c; rotate: 6deg; cursor: pointer; transition: rotate .2s, scale .2s; }
+#aide:hover, #aide:focus-visible { rotate: -6deg; scale: 1.12; }
+.conseil { display: flex; gap: 10px; align-items: center; width: 470px; text-align: left; font-size: 13px; background: #ffffff12; border-radius: 10px; padding: 4px 10px; line-height: 1.35; }
+.conseil span:first-child { font-size: 18px; width: 24px; text-align: center; flex: none; }
+
+/* bouton vert « Terminé » en bas de la personnalisation */
+#menu > #vestiaire { padding-bottom: 58px; }
+#vestiaire #b-fini { position: absolute; right: 18px; bottom: 12px; font-size: 16px; padding: 8px 34px; background: #16a34a; border: 2px solid #fff; border-radius: 99px; box-shadow: 0 4px 0 #14532d; }
+
+/* note par étoiles */
+#note { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 300px; border-top: 1px solid #fff3; padding-top: 6px; }
+#etoiles { display: flex; gap: 4px; }
+#etoiles button { font-size: 32px; line-height: 1; color: #475569; background: none; border: 0; cursor: pointer; transition: scale .15s, color .15s; }
+#etoiles button:hover { scale: 1.2; }
+#etoiles button.pleine { color: #ffd60a; text-shadow: 0 0 10px #ffb300; }
+
+/* les îles-abris de l'océan */
+.ilot div.sable, .ilot div.verdure, .ilot div.panneau { position: absolute; }
+.ilot .sable { border-radius: 48% 52% 46% 54%; background: radial-gradient(#0000001f 1px, #0000 2px) 0 0/9px 11px, #efd596; border: 8px solid #d9f4f2; box-shadow: 0 0 0 6px #7fd8e066; transform: translateZ(5px); }
+.ilot .verdure { border-radius: 55% 45% 50% 50%; background: #6fae45; transform: translateZ(7px); }
+.ilot .panneau { text-align: center; font: 700 13px monospace; color: #6b4a14; transform: translateZ(8px); }
+.ilot.dedans .sable { box-shadow: 0 0 0 8px #4ade80aa; }
+.ilot.dedans .palme { opacity: .45; }
+
+/* ===== Pingu sauve la planète : monde, quête, tâches ===== */
+:root { --propre: 0; --sale: grayscale(0); }
+#monde3d { position: absolute; inset: 0; perspective: 1100px; transform: translate(105px, 14px) scale(.8); }
+#zone, #suivante { display: none; }
+#alerte { left: 585px; }
+#quete { position: absolute; left: 10px; top: 80px; z-index: 7; width: 205px; max-height: 392px; overflow: hidden; padding: 10px; border-radius: 14px; text-align: left; font-size: 12px;
+  background: color-mix(in srgb, #064e3b calc(var(--propre) * 100%), #35302b); border: 3px solid color-mix(in srgb, #4ade80 calc(var(--propre) * 100%), #8a8178); box-shadow: 0 0 calc(var(--propre) * 28px) #4ade80; }
+#quete[hidden] { display: none; }
+#quete h3 { font-size: 16px; }
+#quete .etape { color: #fde68a; font-weight: 700; margin: 2px 0 6px; }
+#quete ul { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+#quete li { display: grid; grid-template-columns: 20px 1fr auto; gap: 5px; align-items: center; background: #0005; border-radius: 8px; padding: 4px 6px; line-height: 1.25; }
+#quete li.ok { background: #16a34aaa; }
+#quete .score { margin-top: 8px; font-weight: 700; display: flex; justify-content: space-between; }
+#quete progress { width: 100%; accent-color: #22c55e; }
+#quete .chrono { margin-top: 5px; font-weight: 700; text-align: center; }
+#quete .chrono:last-child:not(:empty) { background: #0006; border-radius: 8px; padding: 4px; }
+#quete .chrono.urgent { background: #dc2626 !important; font-size: 16px; }
+#quete .co2 { font-weight: 700; margin-top: 3px; }
+#scene .haut h1 { color: color-mix(in srgb, #7dffa8 calc(var(--propre) * 100%), #d6d3d1); }
+
+.tache, .bravo { position: absolute; transform-style: preserve-3d; }
+.tache { width: 44px; height: 44px; }
+.tache::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: #3f2d0fcc; border: 2px dashed #fbbf24; transform: translateZ(10px); }
+.sprite { position: absolute; left: 0; bottom: 16px; width: 44px; text-align: center; transform-origin: 50% 100%; transform: translateZ(18px) rotateX(-48deg); }
+.sprite b { display: block; font-size: 28px; line-height: 34px; text-shadow: 0 3px 4px #000b; animation: bond .7s ease-in-out infinite alternate; }
+.jauge { display: block; height: 7px; border-radius: 9px; background: #000c; border: 1px solid #fff; overflow: hidden; visibility: hidden; }
+.jauge i { display: block; height: 100%; width: 0; background: #4ade80; }
+.proche .jauge, .commence .jauge { visibility: visible; }
+.polluant::before { background: #7f1d1dbb; border-color: #fca5a5; }
+.flammeche::before { background: radial-gradient(#ffd000, #ef4444aa 60%, #0000); border: 0; animation: bulle .3s infinite alternate; }
+.nappe::before { inset: -6px 0; background: radial-gradient(#000 40%, #2b2410ee 70%, #0000); border: 0; border-radius: 45% 55% 40% 60%; }
+.emplacement::before { background: #064e3b88; border-color: #6ee7b7; animation: clignote .8s infinite; }
+.emplacement .sprite b { color: #d1fae5; font-weight: 900; }
+.auto::before { inset: -8px -14px; background: #0000; }
+.auto .sprite { bottom: 30px; transform: translateZ(40px) rotateX(-48deg); }
+.bravo span { display: block; font: 900 15px system-ui; color: #fff; text-align: center; animation: envol .9s ease-out forwards; text-shadow: 0 0 6px #16a34a, 0 2px 3px #000; }
+@keyframes envol { from { transform: translateZ(20px) rotateX(-48deg); } to { transform: translateZ(80px) rotateX(-48deg); opacity: 0; } }
+
+.pousse { font-size: 18px; text-align: center; display: flex; align-items: flex-end; justify-content: center; white-space: nowrap; filter: drop-shadow(0 0 6px #4ade80); }
+.pousse.grand { font-size: 32px; }
+.volume .capteur { background: repeating-linear-gradient(90deg, #0000 0 12px, #bfdbfe 12px 14px), repeating-linear-gradient(0deg, #1d4ed8 0 10px, #bfdbfe 10px 12px); border: 2px solid #e2e8f0; transform: translateZ(22px) rotateX(-24deg); box-shadow: 0 0 12px #60a5fa; }
+.volume .potager { background: repeating-linear-gradient(0deg, #6b4423 0 7px, #4ade80 7px 11px); border: 3px solid #a16207; border-radius: 6px; transform: translateZ(4px); }
+.plan .mat { position: absolute; left: 27px; bottom: 0; width: 6px; height: 74px; background: linear-gradient(90deg, #cbd5e1, #fff, #94a3b8); }
+.plan .pales { position: absolute; left: 0; top: 0; width: 60px; height: 60px; border-radius: 50%; background: conic-gradient(#fff 0 22deg, #0000 0 120deg, #fff 0 142deg, #0000 0 240deg, #fff 0 262deg, #0000 0); animation: tourne 1.2s linear infinite; }
+.voilier i { position: absolute; display: block; }
+.voilier .coque { left: 2px; right: 2px; bottom: 0; height: 14px; background: #a16207; clip-path: polygon(0 0, 100% 0, 82% 100%, 16% 100%); }
+.voilier .voile1 { left: 28px; bottom: 16px; width: 22px; height: 40px; background: #fff; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+.voilier .voile2 { left: 8px; bottom: 16px; width: 18px; height: 30px; background: #4ade80; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.borne { --c: #16a34a; } .bac { --c: #2563eb; } .compost { --c: #7c5a2e; }
+
+.choix button { width: 180px; height: 150px; }
+.choix button em { font: 400 12px system-ui, sans-serif; color: #a7f3d0; }
+.note-finale { font-size: 42px; color: #ffd60a; letter-spacing: 6px; text-shadow: 0 0 14px #ffb300; line-height: 1.1; }
+#ecran { gap: 8px; padding: 70px 30px 20px; }
+#texte { font-size: 15px; line-height: 1.7; }
+#accueil h2 { font-size: 36px; }
+
+/* le décor et le ciel passent du gris sale aux couleurs brillantes */
+#terrain, #decor .face.avant, #decor .plan > i, #maisons .mur, #maisons .toit, #maisons .plancher, #maisons .plan > i, #maisons .sable, #maisons .verdure { filter: var(--sale); }
+#decor .face.cote { filter: var(--sale) brightness(.72); }
+#decor .face.dessus { filter: var(--sale) brightness(1.15); }
+#maisons .flanc { filter: var(--sale) brightness(.8); }
+body.en-jeu { background: linear-gradient(color-mix(in srgb, #1d6fd1 calc(var(--propre) * 100%), #2b241d) var(--vide, 0px), color-mix(in srgb, #7fd0ff calc(var(--propre) * 100%), #7a6a52) calc(var(--vide, 0px) + var(--hauteur, 100vh) * .28), color-mix(in srgb, #1f6f4a calc(var(--propre) * 100%), #1c1814) calc(var(--vide, 0px) + var(--hauteur, 100vh) * .8)) fixed #14120f; }
+body.en-jeu #scene { background: transparent; }
+body.en-jeu #scene::before { content: "☀️"; position: absolute; left: 560px; top: 76px; font-size: 54px; opacity: var(--propre); filter: drop-shadow(0 0 22px #ffe14d); pointer-events: none; }
+.cadre-fenetre:has(.conseil) { max-width: 860px; }
+.contenu:has(.conseil) { display: grid; grid-template-columns: 1fr 1fr; max-width: none; }
+.conseil { width: 370px; min-height: 44px; font-size: 12px; }
+
+/* tenues à acheter avec les coins */
+#vestiaire button.a-vendre { background: #422006; border-color: #ca8a04; color: #fde68a; }
+#vestiaire button.a-vendre:hover { border-color: #ffd60a; scale: 1.05; }
+
+  </style>
+</head>
+<body>
+  <main>
+    
+
+    <div id="cadre">
+      <div id="scene">
+      <div id="monde3d"><section id="carte" aria-label="Carte du jeu">
+        <div id="sol"><div id="terrain"></div><div id="suivante"></div><div id="zone"></div></div>
+        <div id="decor"></div>
+        <div id="maisons"></div>
+        <div id="objets"></div>
+        <div id="ombre"></div>
+        <div id="pingu"><span class="corps"></span></div>
+        </section></div>
+        <aside id="quete" aria-live="polite" hidden></aside>
+
+        <div id="voile"></div>
+        <p id="alerte" role="alert"></p>
+
+        <nav id="menu">
+          <div id="film" aria-hidden="true">
+            <i class="neige"></i><i class="colline"></i>
+            <div id="acteur"><span class="nom-pingu"></span><span class="corps"></span></div>
+          </div>
+          <h2><span id="q1"></span><span class="nom-pingu" style="font-size:20px">Pingu</span><span id="q2"></span></h2>
+          <div class="barre"><button id="b-principal" type="button">🏠 Menu</button><button id="bouton-vestiaire" type="button">👕 Habiller mon pingouin</button><p id="progres"></p></div>
+          <div id="vestiaire" hidden>
+            <div id="apercu-perso"></div>
+            <div>
+              <label class="ligne"><span id="t-nom"></span><input id="champ-nom" maxlength="14" autocomplete="off"></label>
+              <div class="ligne" id="choix-tenue"><span id="t-tenue"></span></div>
+              <div class="ligne" id="choix-gilet"><span id="t-gilet"></span></div>
+              <div class="ligne" id="choix-echarpe"><span id="t-echarpe"></span></div>
+              <div class="ligne" id="choix-chapeau"><span id="t-tete"></span></div>
+              <div class="ligne" id="choix-fond"><span id="t-fond"></span></div>
+            </div>
+            <button id="b-fini" type="button">✔ Terminé</button>
+          </div>
+          <div id="mondes"></div>
+          <div id="niveaux" hidden></div>
+        </nav>
+        <span id="etiquette" class="nom-pingu"></span>
+
+        <dialog id="ecran">
+          <h2 id="titre"></h2>
+          <p id="texte"></p>
+          <div class="boutons"><button id="jouer">▶ Jouer</button> <button id="retour">🗺️ Choisir un monde</button></div>
+        </dialog>
+
+        <nav id="accueil">
+          <div class="decor-accueil" aria-hidden="true"><i class="neige"></i><i class="colline"></i><div id="marcheur"></div></div>
+          <h2>🐧 PINGU<br>SAUVE LA PLANÈTE</h2>
+          <p id="qui"></p>
+          <button id="b-connexion" type="button">👤 Connexion</button>
+          <button id="b-nouveau" type="button">✨ Nouvelle partie</button>
+          <button id="b-continuer" type="button">▶ Continuer</button>
+          <button id="b-mondes" type="button">🗺️ Changer de monde</button>
+          <button id="b-parametres" type="button">⚙️ Paramètres</button>
+          <button id="b-quitter" type="button">🚪 Quitter</button>
+        </nav>
+        <div id="fin-jeu" hidden><h2>👋 À bientôt !</h2><p>Tu peux fermer cet onglet.</p><button id="b-revenir" type="button">↩ Revenir au jeu</button></div>
+        <header>
+      <div class="haut">
+        <h1 id="nom">🐧 Pingu sauve la planète</h1>
+        <div id="taille" role="group" aria-label="Taille"><button id="b-moins" type="button">➖</button><output id="taille-txt">100%</output><button id="b-plus" type="button">➕</button><button id="b-plein" type="button">⛶</button></div>
+        <div id="commandes" hidden>
+          <button id="b-pause" type="button">⏸ Pause</button>
+          <button id="b-reprendre" type="button">▶ Continuer</button>
+          <button id="b-resume" type="button">📋 Résumé</button>
+          <button id="b-sortir" type="button">✖ Quitter</button>
+        </div>
+      </div>
+      <label>❤️ <progress id="vie" max="100" value="100"></progress> <output id="vie-txt">100</output></label>
+      <span id="phase"></span>
+      <span id="score"></span>
+      <span id="banque"></span>
+    </header>
+        <button id="saut" type="button" hidden>⤴ Sauter</button>
+        <button id="aide" type="button">?</button>
+        <div id="fenetre" role="dialog" hidden></div>
+      </div>
+    </div>
+
+    
+  </main>
+  <script>
+// ############ son.js ############
+// ===== Musiques et sons créés par le navigateur (aucun fichier audio) =====
+const reglages = { musique: true, effets: true, volume: 60, animations: true, langue: 'fr', taille: 100 };
+try { Object.assign(reglages, JSON.parse(localStorage.getItem('pingu-reglages') || '{}')); } catch {}
+
+let audio = null, sortie, analyse, ambiance = null, bruitBlanc;
+
+function activerAudio() {
+  if (!audio) {
+    const Contexte = window.AudioContext || window.webkitAudioContext;
+    if (!Contexte) return;
+    audio = new Contexte();
+    sortie = audio.createGain();
+    analyse = audio.createAnalyser();
+    sortie.connect(analyse).connect(audio.destination);
+    bruitBlanc = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate);
+    const d = bruitBlanc.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    reglerVolume();
+  }
+  if (audio.state === 'suspended') audio.resume();
+}
+function reglerVolume() { if (sortie) sortie.gain.value = reglages.volume / 100; }
+
+// une note, avec glissement de fréquence possible
+function note(vers, f, duree, force, forme = 'sine', fin = f, quand = 0) {
+  const t = audio.currentTime + quand, o = audio.createOscillator(), g = audio.createGain();
+  o.type = forme;
+  o.frequency.setValueAtTime(f, t);
+  o.frequency.exponentialRampToValueAtTime(fin, t + duree);
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(force, t + Math.min(.04, duree / 3));
+  g.gain.exponentialRampToValueAtTime(.0001, t + duree);
+  o.connect(g).connect(vers);
+  o.start(t); o.stop(t + duree + .05);
+}
+// un souffle de bruit filtré (vagues, voitures, feu, vent)
+function souffle(vers, duree, force, frequence, fin = frequence, type = 'lowpass', quand = 0) {
+  const t = audio.currentTime + quand, s = audio.createBufferSource(), filtre = audio.createBiquadFilter(), g = audio.createGain();
+  s.buffer = bruitBlanc; s.loop = true;
+  filtre.type = type;
+  filtre.frequency.setValueAtTime(frequence, t);
+  filtre.frequency.exponentialRampToValueAtTime(fin, t + duree);
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(force, t + duree * .4);
+  g.gain.exponentialRampToValueAtTime(.0001, t + duree);
+  s.connect(filtre).connect(g).connect(vers);
+  s.start(t, Math.random() * 2); s.stop(t + duree + .05);
+}
+
+const hasardSon = (a, b) => a + Math.random() * (b - a);
+const oiseau = v => { const f = hasardSon(2200, 4200); for (let i = 0; i < 2 + Math.random() * 4; i++) note(v, f, .09, .07, 'sine', f * hasardSon(.7, 1.5), i * .12); };
+const vague = v => souffle(v, hasardSon(3.5, 5), .35, 250, hasardSon(900, 1500));
+const voiture = v => { const f = hasardSon(60, 110); souffle(v, 2.2, .22, 200, 1100); note(v, f, 2, .06, 'sawtooth', f * 1.6); };
+const klaxon = v => { for (const q of [0, .28]) { note(v, 392, .2, .05, 'square', 392, q); note(v, 494, .2, .05, 'square', 494, q); } };
+const crepite = v => souffle(v, hasardSon(.02, .07), hasardSon(.08, .3), hasardSon(900, 3500), 800, 'bandpass');
+const mouette = v => { for (const q of [0, .35]) note(v, 1500, .28, .05, 'triangle', 900, q); };
+
+// pour chaque thème : une petite mélodie originale et des bruits [délai moyen, son]
+const THEMES = {
+  menu:   { air: [523, 659, 784, 659, 587, 698, 880, 698], pas: .45, bruits: [] },
+  ville:  { air: [220, 262, 330, 262, 196, 247, 294, 247], pas: .4, bruits: [[2, voiture], [7, klaxon], [3, v => souffle(v, 4, .18, 180)]] },
+  jardin: { air: [523, 587, 659, 784, 880, 784, 659, 587], pas: .55, bruits: [[.9, oiseau], [6, v => souffle(v, 4, .04, 600)]] },
+  foret:  { air: [196, 233, 262, 233, 175, 208, 233, 208], pas: .65, bruits: [[.12, crepite], [3.5, v => souffle(v, 4, .2, 220)], [8, oiseau]] },
+  ocean:  { air: [330, 392, 494, 587, 494, 392], pas: .8, bruits: [[3, vague]] },
+  ile:    { air: [392, 494, 587, 494, 659, 587, 494, 440], pas: .42, bruits: [[3.5, vague], [4, mouette], [5, oiseau]] }
+};
+
+function changerAmbiance(nom) {
+  if (!audio || (ambiance ? ambiance.nom : null) === nom) return;
+  if (ambiance) {
+    const ancien = ambiance.gain;
+    ancien.gain.setTargetAtTime(0, audio.currentTime, .1);
+    setTimeout(() => ancien.disconnect(), 600);
+    ambiance = null;
+  }
+  if (!nom) return;
+  const gain = audio.createGain();
+  gain.connect(sortie);
+  ambiance = { nom, gain, i: 0, note: 0, bruits: THEMES[nom].bruits.map(() => audio.currentTime + .2) };
+}
+function jouerAmbiance() {
+  if (!ambiance || audio.state !== 'running') return;
+  const t = audio.currentTime, theme = THEMES[ambiance.nom];
+  if (t >= ambiance.note) {
+    const f = theme.air[ambiance.i++ % theme.air.length];
+    note(ambiance.gain, f, theme.pas * 1.6, .045, 'triangle');
+    if (ambiance.i % 4 === 1) note(ambiance.gain, f / 2, theme.pas * 3.5, .05);
+    ambiance.note = t + theme.pas;
+  }
+  theme.bruits.forEach(([delai, son], k) => {
+    if (t < ambiance.bruits[k]) return;
+    son(ambiance.gain);
+    ambiance.bruits[k] = t + delai * hasardSon(.6, 1.5);
+  });
+}
+
+function effet(nom) {
+  if (!audio || !reglages.effets || audio.state !== 'running') return;
+  if (nom === 'saut') note(sortie, 300, .18, .12, 'square', 700);
+  if (nom === 'objet') { note(sortie, 880, .1, .14); note(sortie, 1320, .16, .14, 'sine', 1320, .09); }
+  if (nom === 'victoire') [523, 659, 784, 1047].forEach((f, i) => note(sortie, f, .3, .18, 'triangle', f, i * .14));
+  if (nom === 'defaite') [392, 311, 233].forEach((f, i) => note(sortie, f, .4, .15, 'sawtooth', f * .9, i * .22));
+  if (nom === 'clic') note(sortie, 600, .05, .08, 'triangle');
+}
+
+</script>
+  <script>
+// ############ langue.js ############
+// ===== Langues : français / anglais =====
+const L = (fr, en) => reglages.langue === 'en' ? en : fr;
+const ANGLAIS = {
+  'La Ville': 'The City', 'La Forêt en feu': 'The Burning Forest', 'Le Jardin': 'The Garden', "L'Océan": 'The Ocean', "L'Île": 'The Island',
+  'Smog et trafic': 'Smog and traffic', 'Incendie et fumée': 'Fire and smoke', 'Pesticides et déchets': 'Pesticides and waste', 'Marées et radiations': 'Tides and radiation', 'Plastique et tempête': 'Plastic and storm',
+  'SMOG': 'SMOG', 'TRAFIC': 'TRAFFIC', 'BRUIT': 'NOISE', 'FEU': 'FIRE', 'FUMÉE': 'SMOKE', 'BRAISES': 'EMBERS', 'PESTICIDE': 'PESTICIDE', 'DÉCHETS': 'WASTE', 'ESSAIM': 'SWARM',
+  'MER AGITÉE': 'ROUGH SEA', 'MER POLLUÉE': 'POLLUTED SEA', 'TOXIQUE': 'TOXIC', 'GRANDE VAGUE': 'BIG WAVE', 'PLASTIQUE': 'PLASTIC', 'TEMPÊTE': 'STORM',
+  '🏭 Smog : tu étouffes !': '🏭 Smog: you are choking!', '🚗 Attention aux voitures !': '🚗 Watch out for cars!', '📢 Trop de bruit !': '📢 Too much noise!',
+  '🔥 AU FEU ! Éloigne-toi !': '🔥 FIRE! Get away!', '💨 Fumée épaisse !': '💨 Thick smoke!', '☄️ Les braises volent !': '☄️ Flying embers!',
+  "🧪 ALERTE : C'EST TOXIQUE !": '🧪 ALERT: IT IS TOXIC!', '🛍️ Coincé dans les déchets !': '🛍️ Stuck in the waste!', '🐝 Un essaim te poursuit !': '🐝 A swarm is chasing you!',
+  '🌊 Mer agitée : éloigne-toi !': '🌊 Rough sea: get away!', '🛢️ Eau polluée : tu es ralenti !': '🛢️ Polluted water: you are slowed!', "☢️ ALERTE : C'EST TOXIQUE !": '☢️ ALERT: IT IS TOXIC!',
+  '🌊 Grosse vague : saute !': '🌊 Big wave: jump!', '🧴 Coincé dans le plastique !': '🧴 Stuck in plastic!', '🌪️ La tempête te poursuit !': '🌪️ The storm is chasing you!',
+  'Facile': 'Easy', 'Intermédiaire': 'Medium', 'Difficile': 'Hard',
+  '☠️ Très pollué': '☠️ Very polluted', '⚠️ Pollué': '⚠️ Polluted', '⚠️ Presque propre': '⚠️ Almost clean', '✅ Zone sauvée': '✅ Zone saved',
+  'Aucune': 'None', 'Gilet': 'Vest', 'Costume': 'Suit', 'Combinaison spatiale': 'Space suit', 'Tenue hacker': 'Hacker outfit', 'Jardinier': 'Gardener', 'Scientifique': 'Scientist', 'Pompier': 'Firefighter', 'Héros écolo': 'Eco hero', 'Roi des glaces': 'Ice king',
+  'Sans chapeau': 'No hat', 'Bonnet': 'Beanie', 'Casquette': 'Cap', 'Paille': 'Straw hat', 'Couronne': 'Crown', 'Casque': 'Helmet', 'Cheveux courts': 'Short hair', 'Cheveux longs': 'Long hair',
+  'Fille': 'Girl', 'Garçon': 'Boy'
+};
+const tr = s => reglages.langue === 'en' ? ANGLAIS[s] || s : s;
+
+// textes fixes de la page
+function traduireStatique() {
+  const mettre = (s, texte) => document.querySelectorAll(s).forEach(e => e.textContent = texte);
+  document.documentElement.lang = reglages.langue;
+  document.title = L('Pingu sauve la planète', 'Pingu Saves the Planet');
+  mettre('#b-pause', '⏸ Pause');
+  mettre('#b-reprendre', L('▶ Continuer', '▶ Resume'));
+  mettre('#b-resume', L('📋 Résumé', '📋 Summary'));
+  mettre('#b-sortir', L('✖ Quitter', '✖ Quit'));
+  mettre('#q1', L('Quel monde ', 'Which world must '));
+  mettre('#q2', L(' doit-il sauver ?', ' save?'));
+  mettre('#b-principal', '🏠 Menu');
+  mettre('#bouton-vestiaire', $('vestiaire').hidden ? L('🎨 Personnaliser', '🎨 Customize') : L('✔ Terminé', '✔ Done'));
+  mettre('#t-nom', L('Nom', 'Name'));
+  mettre('#t-tenue', L('Tenue', 'Outfit'));
+  mettre('#t-echarpe', L('Écharpe', 'Scarf'));
+  mettre('#t-gilet', L('Couleur', 'Colour'));
+  mettre('#t-tete', L('Tête', 'Head'));
+  mettre('#t-fond', L('Fond', 'Theme'));
+  mettre('#retour', L('🗺️ Retour à la carte', '🗺️ Back to map'));
+  mettre('#b-connexion', L('👤 Connexion', '👤 Sign in'));
+  mettre('#b-nouveau', L('✨ Nouvelle partie', '✨ New game'));
+  mettre('#b-continuer', L('▶ Continuer', '▶ Continue'));
+  mettre('#b-mondes', L('🗺️ Changer de monde', '🗺️ Choose a world'));
+  mettre('#b-parametres', L('⚙️ Paramètres', '⚙️ Settings'));
+  mettre('#b-quitter', L('🚪 Quitter', '🚪 Quit'));
+  mettre('#fin-jeu h2', L('👋 À bientôt !', '👋 See you soon!'));
+  mettre('#fin-jeu p', L('Tu peux fermer cet onglet.', 'You can close this tab.'));
+  mettre('#b-revenir', L('↩ Revenir au jeu', '↩ Back to the game'));
+  mettre('#b-fini', L('✔ Terminé', '✔ Done'));
+  $('aide').title = L('Aide', 'Help');
+  $('aide').setAttribute('aria-label', L('Aide', 'Help'));
+  mettre('#saut', L('⤴ Sauter', '⤴ Jump'));
+  $('champ-nom').placeholder = L('Nom du pingouin', 'Penguin name');
+  $('accueil').querySelector('h2').innerHTML = L('🐧 PINGU<br>SAUVE LA PLANÈTE', '🐧 PINGU<br>SAVES THE PLANET');
+}
+
+</script>
+  <script>
+// ############ perso.js ############
+// ===== Pingu personnalisé : nom, tenue, tête et fond de page =====
+const COULEURS = ['#e8243c', '#2563eb', '#16a34a', '#f59e0b', '#9333ea', '#ec4899'];
+const TENUES = { aucune: 'Aucune', gilet: 'Gilet', jardinier: 'Jardinier', costume: 'Costume', scientifique: 'Scientifique', pompier: 'Pompier', hacker: 'Tenue hacker', heros: 'Héros écolo', spatiale: 'Combinaison spatiale', roi: 'Roi des glaces' };
+// prix en coins (les autres tenues sont gratuites)
+const PRIX = { jardinier: 100, costume: 150, scientifique: 200, pompier: 250, hacker: 300, heros: 400, spatiale: 500, roi: 800 };
+const possede = t => !PRIX[t] || (banque.achats || []).includes(t);
+function acheter(t) {
+  const prix = PRIX[t], nom = tr(TENUES[t]);
+  if (banque.solde < prix) return ouvrirFenetre(L('🔒 Pas assez de coins', '🔒 Not enough coins'),
+    L(`${nom} coûte ${prix} 🪙. Il te manque ${prix - banque.solde} 🪙 : nettoie des niveaux pour en gagner.`, `${nom} costs ${prix} 🪙. You need ${prix - banque.solde} more 🪙: clean levels to earn them.`),
+    [['✔ OK', fermerFenetre, 'oui']]);
+  demander(L(`Acheter « ${nom} » pour ${prix} 🪙 ?`, `Buy “${nom}” for ${prix} 🪙?`), () => {
+    banque.solde -= prix;
+    banque.achats = [...(banque.achats || []), t];
+    sauverBanque();
+    perso.tenue = t;
+    effet('victoire');
+    creerVestiaire(); majBanque();
+  });
+}
+const CHAPEAUX = { aucun: 'Sans chapeau', bonnet: 'Bonnet', casquette: 'Casquette', paille: 'Paille', couronne: 'Couronne', casque: 'Casque', courts: 'Cheveux courts', longs: 'Cheveux longs' };
+const perso = { nom: 'Pingu', echarpe: '#e8243c', gilet: '#2563eb', tenue: 'aucune', chapeau: 'bonnet', lunettes: false, fond: 'sombre', couleurFond: '#7c3aed' };
+try { Object.assign(perso, JSON.parse(localStorage.getItem('pingu-perso') || '{}')); } catch {}
+if (!perso.gilet) perso.gilet = '#2563eb';
+
+function pinguSVG(largeur) {
+  const c = perso.echarpe, t = perso.tenue;
+  const chapeaux = {
+    aucun: '',
+    bonnet: `<path d="M9 11Q13-6 30-3q10 2 11 13Z" fill="${c}"/><rect x="8" y="8" width="34" height="5" rx="2" fill="#fff"/><circle cx="26" cy="-4" r="4" fill="#fff"/>`,
+    casquette: `<path d="M11 10Q14-3 28-2t13 12Z" fill="${c}"/><rect x="31" y="7" width="19" height="4" rx="2" fill="${c}"/>`,
+    paille: '<ellipse cx="25" cy="8" rx="25" ry="4" fill="#e9c46a"/><path d="M13 8q2-13 12-13t12 13Z" fill="#f4d58d"/><rect x="13" y="3" width="24" height="3" fill="#8a5a2e"/>',
+    couronne: '<path d="M11 10 9-5l9 8 7-10 7 10 9-8-2 15Z" fill="#ffd60a" stroke="#b8860b"/>',
+    casque: '<path d="M7 12Q8-7 26-7t18 19Z" fill="#facc15" stroke="#a16207"/><rect x="5" y="9" width="41" height="4" rx="2" fill="#eab308"/><rect x="23" y="-7" width="6" height="17" rx="2" fill="#fde047"/>',
+    courts: '<path d="M10 13Q9-3 22-3q2-5 8-3-2 2 0 3 10 2 11 13-6-6-12-4-3-4-8-1-6-2-11 8Z" fill="#6b3f1d"/>',
+    longs: '<path d="M8 14Q8-5 26-5t17 17q-7-8-15-6-9-3-13 6-1 14 2 24Q4 33 8 14Z" fill="#8a4b20"/>'
+  };
+  const corps = {
+    aucune: '',
+    jardinier: '<path d="M10 34q15 6 31 0-2 12-15 15Q12 47 10 34Z" fill="#3f8f3a"/><path d="M15 26v12M36 26v12" stroke="#3f8f3a" stroke-width="4"/><rect x="20" y="38" width="12" height="7" rx="2" fill="#2f6b2a"/><path d="M26 44q-1-7 5-8 1 6-5 8Z" fill="#a3e635"/>',
+    scientifique: '<path d="M6 29q20 11 37 1-1 18-17 20Q9 48 6 29Z" fill="#f8fafc" stroke="#94a3b8"/><path d="M19 34l7 8 7-9M26 42v8" stroke="#94a3b8" fill="none"/><rect x="32" y="39" width="6" height="7" fill="#7dd3fc" stroke="#0369a1"/>',
+    pompier: '<path d="M6 29q20 11 37 1-1 18-17 20Q9 48 6 29Z" fill="#b91c1c"/><path d="M8 40q18 8 33 0" stroke="#fde047" stroke-width="4" fill="none"/><path d="M26 34v15" stroke="#111" stroke-width="1.5"/>',
+    heros: '<path d="M7 30q19 10 36 1-2 17-17 19Q9 48 7 30Z" fill="#15803d"/><circle cx="27" cy="40" r="6.5" fill="#fde047"/><path d="M24 44q-1-8 7-9 0 8-7 9Z" fill="#15803d"/>',
+    roi: '<path d="M6 30q20 11 37 1-1 17-17 19Q9 48 6 30Z" fill="#6d28d9"/><path d="M7 31q19 10 36 1" stroke="#fff" stroke-width="5" fill="none" stroke-dasharray="6 1"/><circle cx="26" cy="42" r="3.5" fill="#ffd60a"/>',
+    gilet: `<path d="M7 31q18 9 35 1-1 13-9 16l-6-12-8 13Q9 44 7 31Z" fill="${perso.gilet}"/>`,
+    costume: '<path d="M6 30q19 10 37 1-2 17-18 19Q8 48 6 30Z" fill="#111827"/><path d="M19 34l9 15 8-14Z" fill="#fff"/><path d="M23 35l5 3 5-3v6l-5-3-5 3Z" fill="#dc2626"/><circle cx="28" cy="44" r="1.2" fill="#111"/>',
+    spatiale: '<path d="M5 28q20 10 39 1-1 20-19 22Q7 49 5 28Z" fill="#e5e7eb" stroke="#64748b"/><rect x="19" y="36" width="16" height="9" rx="2" fill="#334155"/><circle cx="23" cy="40" r="1.8" fill="#ef4444"/><circle cx="28" cy="40" r="1.8" fill="#22c55e"/><circle cx="32" cy="40" r="1.8" fill="#38bdf8"/><rect x="1" y="28" width="7" height="17" rx="3" fill="#94a3b8"/>',
+    hacker: '<path d="M5 28q20 10 39 1-1 20-19 22Q7 49 5 28Z" fill="#1f2937"/><text x="26" y="45" font-family="monospace" font-size="9" font-weight="700" text-anchor="middle" fill="#22ff77">&lt;/&gt;</text><path d="M22 32v7M32 32v7" stroke="#9ca3af"/>'
+  };
+  const capuche = t === 'hacker' ? '<path d="M3 31Q1-6 26-6q20 1 19 20-6-12-19-10Q9 7 12 31Z" fill="#111827"/>' : '';
+  const cape = { heros: '#22c55e', roi: '#be123c' }[t];
+  const dos = cape ? `<path d="M14 25Q-3 38 0 52q12-6 20-2l8-22Z" fill="${cape}" stroke="#0006"/>` : '';
+  return `<svg viewBox="-1 -9 52 62" width="${largeur}" height="${largeur * 62 / 52}">
+    ${dos}<ellipse cx="24" cy="27" rx="19" ry="23" fill="#14142e" stroke="#ffffff40"/><ellipse cx="27" cy="34" rx="12" ry="14" fill="#fff"/>
+    ${corps[t] || ''}
+    <circle cx="30" cy="16" r="6" fill="#fff"/><circle cx="31" cy="16" r="3"/>
+    ${perso.lunettes ? '<path d="M17 11h28v7q-6 5-10-1h-3q-4 6-11 0Z" fill="#111" stroke="#9ff"/>' : ''}
+    <path d="M35 20 47 24 35 28Z" fill="#ffab1c"/>
+    ${t === 'spatiale' ? '' : `<path d="M8 27q16 8 31 1v7q-15 7-31-1ZM10 32 1 45l8 2 6-11Z" fill="${c}"/>`}
+    <ellipse cx="16" cy="49" rx="8" ry="3" fill="#ffab1c"/><ellipse cx="32" cy="49" rx="8" ry="3" fill="#ffab1c"/>
+    ${capuche}${chapeaux[perso.chapeau] || ''}
+    ${t === 'spatiale' ? '<ellipse cx="26" cy="11" rx="23" ry="20" fill="#7dd3fc33" stroke="#e0f2fe" stroke-width="2"/><path d="M9 5q4-10 14-12" stroke="#fff" stroke-width="2" fill="none"/>' : ''}</svg>`;
+}
+
+// fond de toute la page : sombre, clair ou couleur au choix
+function appliquerFond() {
+  const choix = perso.couleurFond, racine = document.documentElement.style;
+  const n = parseInt(choix.slice(1), 16);
+  const lumineux = (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 > 150;
+  const T = {
+    sombre: ['#05070d', '#fff', '#9fb3c8', '#7dffa8', '#030712', '#111c33', '#26354f'],
+    clair: ['#e8f1fa', '#0f172a', '#334155', '#047857', '#3b82c4', '#8fc9f2', '#e3f4ff'],
+    couleur: [choix, lumineux ? '#0f172a' : '#fff', lumineux ? '#1e293b' : '#e2e8f0', lumineux ? '#0f172a' : '#fff',
+      `color-mix(in srgb, ${choix} 45%, #000)`, choix, `color-mix(in srgb, ${choix} 55%, #fff)`]
+  }[perso.fond] || null;
+  if (!T) return;
+  ['--page', '--texte', '--doux', '--titre', '--ciel1', '--ciel2', '--ciel3'].forEach((v, i) => racine.setProperty(v, T[i]));
+}
+
+function habiller() {
+  document.querySelector('#pingu .corps').innerHTML = pinguSVG(38);
+  document.querySelector('#apercu-perso').innerHTML = pinguSVG(104);
+  document.querySelector('#acteur .corps').innerHTML = pinguSVG(64);
+  if (document.querySelector('#marcheur')) document.querySelector('#marcheur').innerHTML = pinguSVG(90);
+  document.querySelectorAll('.nom-pingu').forEach(e => e.textContent = perso.nom || 'Pingu');
+  document.querySelectorAll('[data-reglage]').forEach(b => b.classList.toggle('choisi', String(perso[b.dataset.reglage]) === b.dataset.valeur));
+  appliquerFond();
+  try { localStorage.setItem('pingu-perso', JSON.stringify(perso)); } catch {}
+}
+
+function creerVestiaire() {
+  const zones = ['choix-tenue', 'choix-echarpe', 'choix-gilet', 'choix-chapeau', 'choix-fond'];
+  zones.forEach(z => document.querySelectorAll(`#${z} > :not(span)`).forEach(e => e.remove()));
+  const bouton = (zone, reglage, valeur, texte, couleur) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.reglage = reglage; b.dataset.valeur = valeur;
+    b.textContent = texte;
+    if (couleur) { b.className = 'pastille'; b.style.background = couleur; b.setAttribute('aria-label', `${reglage} ${couleur}`); }
+    b.onclick = () => {
+      perso[reglage] = reglage === 'lunettes' ? !perso.lunettes : valeur;
+      if (reglage === 'gilet') perso.tenue = 'gilet';
+      if (reglage === 'couleurFond') perso.fond = 'couleur';
+      b.blur(); habiller();
+    };
+    document.getElementById(zone).appendChild(b);
+  };
+  Object.entries(TENUES).forEach(([v, n]) => {
+    bouton('choix-tenue', 'tenue', v, possede(v) ? tr(n) : `🔒 ${tr(n)} · ${PRIX[v]} 🪙`);
+    if (possede(v)) return;
+    const b = document.getElementById('choix-tenue').lastChild;
+    b.className = 'a-vendre';
+    b.onclick = () => { b.blur(); acheter(v); };
+  });
+  COULEURS.forEach(c => bouton('choix-echarpe', 'echarpe', c, '', c));
+  COULEURS.forEach(c => bouton('choix-gilet', 'gilet', c, '', c));
+  Object.entries(CHAPEAUX).forEach(([v, n]) => bouton('choix-chapeau', 'chapeau', v, tr(n)));
+  bouton('choix-chapeau', 'lunettes', 'true', L('😎 Lunettes', '😎 Glasses'));
+  bouton('choix-fond', 'fond', 'sombre', L('🌙 Sombre', '🌙 Dark'));
+  bouton('choix-fond', 'fond', 'clair', L('☀️ Clair', '☀️ Light'));
+  bouton('choix-fond', 'fond', 'couleur', L('🎨 Ma couleur', '🎨 My colour'));
+  ['#7c3aed', '#db2777', '#0d9488', '#ea580c'].forEach(c => bouton('choix-fond', 'couleurFond', c, '', c));
+  const libre = Object.assign(document.createElement('input'), { type: 'color', id: 'couleur-libre', value: perso.couleurFond });
+  libre.setAttribute('aria-label', L('Choisir une couleur', 'Pick a colour'));
+  libre.oninput = () => { perso.couleurFond = libre.value; perso.fond = 'couleur'; habiller(); };
+  document.getElementById('choix-fond').appendChild(libre);
+  const champ = document.getElementById('champ-nom');
+  champ.value = perso.nom;
+  champ.oninput = () => { perso.nom = champ.value.trim().slice(0, 14); habiller(); };
+  champ.onkeydown = e => { if (e.key === 'Enter') champ.blur(); };
+  habiller();
+}
+
+// petites scènes animées affichées sur les cartes des mondes
+const APERCUS = {
+  ville: '<i class="tour t1"></i><i class="tour t2"></i><i class="tour t3"></i><i class="chaussee"></i><b class="roule">🚗</b>',
+  foret: '<b class="sap s1">🌲</b><b class="sap s2">🌲</b><b class="sap s3">🌲</b><b class="flamme f1">🔥</b><b class="flamme f2">🔥</b>',
+  jardin: '<b class="soleil">☀️</b><b class="fleur g1">🌻</b><b class="fleur g2">🌷</b><b class="fleur g3">🌼</b><b class="vole">🦋</b>',
+  ocean: '<b class="nage">🐟</b><i class="onde o1"></i><i class="onde o2"></i>',
+  ile: '<b class="soleil">☀️</b><i class="sable"></i><b class="palmier">🌴</b><i class="onde o2"></i>'
+};
+
+</script>
+  <script>
+// ############ carte.js ############
+// ===== Niveaux et carte des mondes =====
+const NIVEAUX = [
+  { nom: 'Facile', icone: '🟢', degats: .6, vitesse: .7, attente: 10, objets: 1.5, dangers: [1, 1, 1, 1, 1] },
+  { nom: 'Intermédiaire', icone: '🟠', degats: 1, vitesse: 1, attente: 8, objets: 2, dangers: [1, 1, 2, 2, 2] },
+  { nom: 'Difficile', icone: '🔴', degats: 1.4, vitesse: 1.25, attente: 6.5, objets: 2.6, dangers: [2, 2, 2, 3, 3] }
+];
+// état d'un monde selon le nombre de niveaux réussis (0 à 3)
+const ETATS = [
+  { classe: 'e0', texte: '☠️ Très pollué' },
+  { classe: 'e1', texte: '⚠️ Pollué' },
+  { classe: 'e2', texte: '⚠️ Presque propre' },
+  { classe: 'e3', texte: '✅ Zone sauvée' }
+];
+const PLACES = { ville: [30, 20], foret: [330, 0], jardin: [630, 25], ocean: [170, 205], ile: [500, 210] };
+
+let niveau = 0, position0 = 'ville';
+const reussis = {};
+let cleSauvegarde = 'pingu-niveaux';
+// chaque profil a sa propre progression
+const banque = { solde: 0, record: 0 };
+let cleBanque = 'pingu-banque';
+function sauverBanque() { try { localStorage.setItem(cleBanque, JSON.stringify(banque)); } catch {} }
+// les coins s'additionnent à chaque partie ; le record ne change que s'il est battu
+function encaisser(gain) {
+  banque.solde += gain;
+  const battu = gain > banque.record;
+  if (battu) banque.record = gain;
+  sauverBanque();
+  return battu;
+}
+function chargerProgression(pseudo) {
+  cleBanque = pseudo ? 'pingu-banque:' + pseudo : 'pingu-banque';
+  Object.assign(banque, { solde: 0, record: 0, achats: [] });
+  try { Object.assign(banque, JSON.parse(localStorage.getItem(cleBanque) || '{}')); } catch {}
+  cleSauvegarde = pseudo ? 'pingu-niveaux:' + pseudo : 'pingu-niveaux';
+  Object.keys(reussis).forEach(k => delete reussis[k]);
+  try { Object.assign(reussis, JSON.parse(localStorage.getItem(cleSauvegarde) || '{}')); } catch {}
+}
+function effacerProgression() {
+  Object.keys(reussis).forEach(k => delete reussis[k]);
+  try { localStorage.removeItem(cleSauvegarde); } catch {}
+}
+chargerProgression('');
+try {
+  position0 = localStorage.getItem('pingu-lieu') || 'ville';
+} catch {}
+const regle = () => NIVEAUX[niveau];
+const faits = cle => Math.min(3, Number(reussis[cle]) || 0);
+const total = () => Object.keys(PLACES).reduce((s, c) => s + faits(c), 0);
+
+const noteNiveau = (cle, i) => Number(reussis[`n:${cle}:${i}`]) || 0;
+function sauverNiveau(cle, note) {
+  reussis[`n:${cle}:${niveau}`] = Math.max(noteNiveau(cle, niveau), note);
+  reussis[cle] = Math.max(faits(cle), niveau + 1);
+  try { localStorage.setItem(cleSauvegarde, JSON.stringify(reussis)); } catch {}
+}
+
+// note de la zone : moyenne des niveaux réussis
+function etoilesZone(cle) {
+  const notes = [0, 1, 2].map(i => noteNiveau(cle, i)).filter(Boolean);
+  const m = notes.length ? Math.round(notes.reduce((a, b) => a + b) / notes.length) : 0;
+  return '★'.repeat(m) + '☆'.repeat(5 - m);
+}
+
+function dessinerCarte() {
+  const zoneCarte = $('mondes');
+  zoneCarte.innerHTML = '<svg class="chemin" viewBox="0 0 920 390"><path d="M145 95 Q300 20 445 75 T745 100 Q760 250 615 285 T285 280"/></svg>';
+  $('niveaux').hidden = true;
+  if (!PLACES[position0]) position0 = 'ville';
+  for (const [cle, [x, y]] of Object.entries(PLACES)) {
+    const m = MONDES[cle], n = faits(cle), ici = cle === position0;
+    const b = document.createElement('button');
+    b.className = `monde ${ETATS[n].classe}${ici ? ' ici' : ''}`;
+    b.dataset.monde = cle;
+    b.style.left = x + 'px';
+    b.style.top = y + 'px';
+    b.innerHTML = `<div class="apercu apercu-${cle}">${APERCUS[cle]}</div>
+      <strong>${m.icone} ${tr(m.nom)}</strong>
+      <span class="etat">${tr(ETATS[n].texte)}</span>
+      <span class="etoiles">${n ? etoilesZone(cle) : ''} ${n}/3</span>`;
+    if (ici) {
+      const pion = document.createElement('div');
+      pion.className = 'pion';
+      pion.innerHTML = `<span class="bulle-pion"></span>${pinguSVG(46)}`;
+      pion.firstChild.textContent = `${perso.nom || 'Pingu'} · ${n === 3 ? L('tout réussi', 'all done') : L('niveau ', 'level ') + tr(NIVEAUX[n].nom)}`;
+      b.appendChild(pion);
+    }
+    b.onclick = () => ouvrirNiveaux(cle);
+    zoneCarte.appendChild(b);
+  }
+  $('progres').textContent = total() === 15 ? L('🌍 Tous les mondes sont sans danger !', '🌍 Every world is safe!') : L(`Niveaux réussis : ${total()}/15`, `Levels cleared: ${total()}/15`);
+}
+
+function ouvrirNiveaux(cle) {
+  position0 = cle;
+  try { localStorage.setItem('pingu-lieu', cle); } catch {}
+  dessinerCarte();
+  const m = MONDES[cle], n = faits(cle), panneau = $('niveaux');
+  panneau.innerHTML = `<div class="boite-niveaux"><h3>${m.icone} ${tr(m.nom)}</h3><p>${tr(ETATS[n].texte)} · ${tr(m.desc)}</p><div class="choix"></div><button type="button" class="fermer">${L('✖ Retour à la carte', '✖ Back to map')}</button></div>`;
+  NIVEAUX.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.niveau = i;
+    b.disabled = i > n;                              // un niveau s'ouvre quand le précédent est réussi
+    b.innerHTML = `<span>${b.disabled ? '🔒' : v.icone}</span>${tr(v.nom)}<em>${L(...FOCUS[i])}</em><small>${i < n ? (noteNiveau(cle, i) ? etoiles(noteNiveau(cle, i)) : L('✅ Réussi', '✅ Cleared')) : b.disabled ? L('Verrouillé', 'Locked') : L('À jouer', 'Play')}</small>`;
+    b.onclick = () => { niveau = i; choisir(cle); };
+    panneau.querySelector('.choix').appendChild(b);
+  });
+  panneau.querySelector('.fermer').onclick = () => panneau.hidden = true;
+  panneau.hidden = false;
+}
+
+</script>
+  <script>
+// ############ script.js ############
+// ===== Réglages : change ces valeurs pour régler la difficulté =====
+const LARGEUR = 960, HAUTEUR = 540;
+const VITESSE = 200;                              // vitesse de Pingu (px/s)
+const RAYONS = [470, 330, 250, 180, 125, 85];     // taille de la zone à chaque phase
+const RETRECIT = 7;                               // durée du rétrécissement (s)
+const DEGATS_HORS_ZONE = 6;                       // + 3 à chaque phase
+
+// Effets possibles d'un danger : lent (ralentit), secoue, mobile (poursuit Pingu), grandit
+const MONDES = {
+  ville: { nom: 'La Ville', icone: '🏙️', desc: 'Smog et trafic', hors: '#4a4a52', zone: '#dbe4ee, #a8b8c8 60%, #7fa58a',
+    decor: ['🏢', '🌳', '🏭', '🚦'], objets: ['🥪', '😷', '♻️'],
+    dangers: [
+      { classe: 'fumee', icone: '🏭', nom: 'SMOG', degats: 8, lent: true, alerte: '🏭 Smog : tu étouffes !' },
+      { classe: 'trafic', icone: '🚗', nom: 'TRAFIC', degats: 13, mobile: 28, alerte: '🚗 Attention aux voitures !' },
+      { classe: 'bruit', icone: '📢', nom: 'BRUIT', degats: 7, secoue: true, alerte: '📢 Trop de bruit !' }] },
+  foret: { nom: 'La Forêt en feu', icone: '🌲', desc: 'Incendie et fumée', hors: '#3a1408', zone: '#d9f7c4, #86c96a 60%, #4f8f45',
+    decor: ['🌲', '🌳', '🍄', '🌿'], objets: ['💧', '🧯', '🌱'],
+    dangers: [
+      { classe: 'feu', icone: '🔥', nom: 'FEU', degats: 16, grandit: 3, alerte: '🔥 AU FEU ! Éloigne-toi !' },
+      { classe: 'fumee', icone: '💨', nom: 'FUMÉE', degats: 7, lent: true, alerte: '💨 Fumée épaisse !' },
+      { classe: 'feu', icone: '☄️', nom: 'BRAISES', degats: 12, mobile: 24, alerte: '☄️ Les braises volent !' }] },
+  jardin: { nom: 'Le Jardin', icone: '🌻', desc: 'Pesticides et déchets', hors: '#4b3b1f', zone: '#f4ffd1, #bde87a 60%, #7fbf5a',
+    decor: ['🌻', '🌷', '🌼', '🦋'], objets: ['🍓', '🧤', '🗑️'],
+    dangers: [
+      { classe: 'chimie', icone: '🧪', nom: 'PESTICIDE', degats: 14, alerte: '🧪 ALERTE : C\'EST TOXIQUE !' },
+      { classe: 'polluee', icone: '🛍️', nom: 'DÉCHETS', degats: 6, lent: true, alerte: '🛍️ Coincé dans les déchets !' },
+      { classe: 'trafic', icone: '🐝', nom: 'ESSAIM', degats: 10, mobile: 32, alerte: '🐝 Un essaim te poursuit !' }] },
+  ocean: { nom: "L'Océan", icone: '🌊', desc: 'Marées et radiations', hors: '#0a1f2e', zone: '#dff6ff, #9fd8f0 60%, #5fb4c9',
+    decor: ['🐚', '🪸', '⚓', '🧊'], objets: ['🐟', '🛡️', '🗑️'],
+    dangers: [
+      { classe: 'agitee', icone: '🌊', nom: 'MER AGITÉE', degats: 8, secoue: true, alerte: '🌊 Mer agitée : éloigne-toi !' },
+      { classe: 'polluee', icone: '🛢️', nom: 'MER POLLUÉE', degats: 7, lent: true, alerte: '🛢️ Eau polluée : tu es ralenti !' },
+      { classe: 'radiation', icone: '☢️', nom: 'TOXIQUE', degats: 18, alerte: '☢️ ALERTE : C\'EST TOXIQUE !' }] },
+  ile: { nom: "L'Île", icone: '🏝️', desc: 'Plastique et tempête', hors: '#0d4a5c', zone: '#fff3c4, #f2d48a 60%, #7fc6b0',
+    objets: ['🥥', '🦺', '♻️'],
+    dangers: [
+      { classe: 'agitee', icone: '🌊', nom: 'GRANDE VAGUE', degats: 9, secoue: true, alerte: '🌊 Grosse vague : saute !' },
+      { classe: 'polluee', icone: '🧴', nom: 'PLASTIQUE', degats: 7, lent: true, alerte: '🧴 Coincé dans le plastique !' },
+      { classe: 'trafic', icone: '🌪️', nom: 'TEMPÊTE', degats: 12, mobile: 30, alerte: '🌪️ La tempête te poursuit !' }] }
+};
+let monde = 'ville';
+
+const $ = id => document.getElementById(id);
+const scene = $('scene'), carte = $('carte'), objetsDiv = $('objets'), pinguDiv = $('pingu');
+const touches = new Set();
+let enJeu = false, souris = null;
+let pingu, zone, depart, cible, phase, chrono, vie, points, temps, bouclier, dangers, objets, prochainObjet;
+
+const hasard = (a, b) => a + Math.random() * (b - a);
+const borne = (v, a, b) => Math.max(a, Math.min(b, v));
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+let enPause = false;
+let pieces = 0, prochainePiece = 1, chanceUtilisee = false, choixChance = false;
+
+// ===== Saut =====
+const saut = { z: 0, vz: 0, repos: 0 };
+function sauter() {
+  if (!enJeu || enPause || saut.z > 0 || saut.repos > 0) return;
+  saut.vz = 330;
+  effet('saut');
+}
+function physiqueSaut(dt) {
+  saut.repos = Math.max(0, saut.repos - dt);
+  if (saut.z === 0 && saut.vz === 0) return;
+  saut.vz -= 900 * dt;
+  saut.z += saut.vz * dt;
+  if (saut.z <= 0) { saut.z = saut.vz = 0; saut.repos = .6; }
+}
+
+// ===== Maisons =====
+const MAISONS = [{ x: 150, y: 120, w: 150, h: 110 }, { x: 665, y: 110, w: 150, h: 110 }, { x: 540, y: 355, w: 150, h: 110 }];
+const MUR = 8, PORTE = 64, HAUTEUR_MUR = 62, AIR_MAX = 8;
+let air = AIR_MAX;
+
+// murs solides : fond, gauche, droite et deux morceaux de façade autour de la porte
+const MURS = MAISONS.flatMap(m => {
+  const cote = (m.w - PORTE) / 2;
+  return [
+    { x: m.x, y: m.y, w: m.w, h: MUR },
+    { x: m.x, y: m.y, w: MUR, h: m.h },
+    { x: m.x + m.w - MUR, y: m.y, w: MUR, h: m.h },
+    { x: m.x, y: m.y + m.h - MUR, w: cote, h: MUR },
+    { x: m.x + m.w - cote, y: m.y + m.h - MUR, w: cote, h: MUR }
+  ];
+});
+
+const dansMaison = (p, marge = 0) => MAISONS.find(m => p.x > m.x - marge && p.x < m.x + m.w + marge && p.y > m.y - marge && p.y < m.y + m.h + marge);
+// dans l'océan, les abris sont des îles : aucun mur
+const enMer = () => monde === 'ocean';
+const dansMur = p => MURS.some((r, i) => !(enMer() && i < MAISONS.length * 5) && !(r.bas && saut.z > 14) && p.x + 11 > r.x && p.x - 11 < r.x + r.w && p.y + 6 > r.y && p.y - 6 < r.y + r.h);
+
+function pan(parent, classe, x, y, w, h) {
+  const e = document.createElement('div');
+  e.className = classe;
+  Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  parent.appendChild(e);
+  return e;
+}
+
+function construireMaisons() {
+  const H = HAUTEUR_MUR;
+  $('maisons').innerHTML = '';
+  for (const m of MAISONS) {
+    const g = document.createElement('div');
+    g.className = 'maison';
+    $('maisons').appendChild(g);
+    m.el = g;
+    if (enMer()) {
+      g.className = 'maison ilot';
+      pan(g, 'sable', m.x - 14, m.y - 12, m.w + 28, m.h + 24);
+      pan(g, 'verdure', m.x + 28, m.y + 6, m.w - 56, m.h - 52);
+      pan(g, 'panneau', m.x + 20, m.y + m.h - 22, m.w - 40, 20).textContent = L('🏝️ ÎLE', '🏝️ ISLAND');
+      arbre(g, m.x + m.w / 2, m.y + 24, 54, 'palme');
+      continue;
+    }
+    const cote = (m.w - PORTE) / 2, bas = m.y + m.h;
+    pan(g, 'plancher', m.x, m.y, m.w, m.h);
+    pan(g, 'mur fond', m.x, m.y - H, m.w, H);
+    pan(g, 'mur flanc gauche', m.x - H, m.y, H, m.h);
+    pan(g, 'mur flanc droit', m.x + m.w - H, m.y, H, m.h);
+    pan(g, 'mur facade', m.x, bas - H, cote, H);
+    pan(g, 'mur facade', m.x + m.w - cote, bas - H, cote, H);
+    pan(g, 'toit', m.x - 8, m.y - 8, m.w + 16, m.h + 16).textContent = L('🏠 ABRI', '🏠 SHELTER');
+    m.el = g;
+  }
+}
+
+// à chaque partie, chaque maison contient du butin
+function remplirMaisons() {
+  air = AIR_MAX;
+  for (const m of MAISONS) {
+    ajouterObjet({ x: m.x + 35, y: m.y + 45 }, 'bouclier', 999);
+    ajouterObjet({ x: m.x + m.w - 35, y: m.y + 45 }, 'vie', 999);
+  }
+}
+
+function placer(el, c) {
+  Object.assign(el.style, { left: c.x - c.r + 'px', top: c.y - c.r + 'px', width: c.r * 2 + 'px', height: c.r * 2 + 'px' });
+}
+
+function pointDansZone(c, marge) {
+  for (let i = 0; i < 40; i++) {
+    const a = hasard(0, Math.PI * 2), d = Math.sqrt(Math.random()) * Math.max(0, c.r - marge);
+    const p = { x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d };
+    if (p.x > 25 && p.x < LARGEUR - 25 && p.y > 25 && p.y < HAUTEUR - 25) return p;
+  }
+  return { x: c.x, y: c.y };
+}
+
+function ajouterDanger(type) {
+  const info = MONDES[monde].dangers[type];
+  if (info.mobile && dangers.some(d => d.info.mobile)) return;   // un seul poursuivant à la fois
+  const r = Math.min(58, cible.r * .32);
+  for (let i = 0; i < 30; i++) {
+    const p = pointDansZone(cible, r * .5);
+    // jamais directement sur Pingu, ni collé à un autre danger
+    if (dansMaison(p, r) || distance(p, pingu) < r + 80 || dangers.some(d => distance(p, d) < r + d.r)) continue;
+    const el = document.createElement('div');
+    el.className = `danger ${info.classe} bientot`;
+    el.innerHTML = `<span>${info.icone}<small>${tr(info.nom)}</small></span>`;
+    objetsDiv.appendChild(el);
+    const d = { ...p, r, max: r * 1.5, info, el, delai: 2 };
+    placer(el, d);
+    dangers.push(d);
+    if (dangers.length > 4 + niveau) dangers.shift().el.remove();
+    return;
+  }
+}
+
+function ajouterObjet(ou, genre, duree = 9) {
+  const t = Math.random();
+  const type = genre || (t < .65 ? 'vie' : 'bouclier');
+  const icone = type === 'piece' ? '🪙' : MONDES[monde].objets[['vie', 'bouclier', 'points'].indexOf(type)];
+  const p = ou || pointDansZone(zone, 30);
+  if (!ou && dansMaison(p, 20)) return;
+  const el = document.createElement('button');
+  el.className = 'objet' + (type === 'piece' ? ' piece' : ''); el.textContent = icone; el.tabIndex = -1;
+  el.style.left = p.x - 17 + 'px'; el.style.top = p.y - 17 + 'px';
+  objetsDiv.appendChild(el);
+  objets.push({ ...p, type, el, duree });
+}
+
+let prochainDanger = 4;
+
+function demarrer() {
+  enPause = false;
+  $('scene').classList.remove('pause');
+  objetsDiv.innerHTML = '';
+  pingu = { x: 480, y: 270, sens: 1 };
+  zone = cible = { x: 480, y: 270, r: RAYONS[0] };
+  prochainDanger = 3;
+  pieces = 0; prochainePiece = .3; chanceUtilisee = choixChance = false;
+  phase = 0; vie = 100; points = 0; temps = 0; bouclier = 0; prochainObjet = 1;
+  dangers = []; objets = []; souris = null; touches.clear();
+  Object.assign(saut, { z: 0, vz: 0, repos: 0 });
+  remplirMaisons();
+  creerMission();
+  for (let i = 0; i < 6; i++) ajouterObjet(null, 'piece', 12);
+  $('ecran').removeAttribute('open');
+  $('jouer').blur();
+  enJeu = true;
+}
+
+let suivant = false, bilan = null;
+function terminer(gagne) {
+  enJeu = false; choixChance = false;
+  effet(gagne ? 'victoire' : 'defaite');
+  $('alerte').textContent = '';
+  $('voile').style.opacity = 0;
+  const avis = gagne ? noter() : null;
+  if (gagne) sauverNiveau(monde, avis.note);
+  suivant = gagne && niveau < NIVEAUX.length - 1;
+  // après la seconde chance : la moitié des coins si on termine, rien sinon
+  const bonus = gagne ? 50 * (niveau + 1) + 10 * avis.note : 0;
+  const ramasses = pieces + bonus;
+  const gain = !chanceUtilisee ? ramasses : gagne ? Math.floor(ramasses / 2) : 0;
+  bilan = { gagne, avis, ramasses, bonus, gain, record: encaisser(gain), moitie: chanceUtilisee, tempsFini: mission.restant === 0 };
+  ecrireBilan();
+  $('ecran').setAttribute('open', '');
+}
+function ecrireBilan() {
+  const { gagne, avis, ramasses, bonus, gain, record, moitie, tempsFini } = bilan;
+  const nom = perso.nom || 'Pingu', m = tr(MONDES[monde].nom);
+  $('titre').textContent = !gagne ? (tempsFini ? L('⏱️ Temps écoulé !', '⏱️ Time is up!') : L(`☠️ ${nom} est intoxiqué`, `☠️ ${nom} is poisoned`))
+    : total() === 15 ? L(`🌍 ${nom} a sauvé la planète !`, `🌍 ${nom} saved the planet!`)
+    : suivant ? L(`🏆 Niveau ${regle().nom} réussi !`, `🏆 ${tr(regle().nom)} level cleared!`)
+    : L(`✅ ${m} est sauvé !`, `✅ ${m} is saved!`);
+  const lignes = [
+    `${m} · ${tr(regle().nom)} · ${L('Temps', 'Time')} : ${Math.floor(temps)} s · 🌱 ${Math.round(proprete() * 100)} %`,
+    ...(avis ? [etoiles(avis.note), `${L('Note', 'Rating')} : ${avis.note}/5${avis.raisons.length ? ' (' + avis.raisons.join(', ') + ')' : L(' · parfait !', ' · perfect!')}`] : []),
+    `🪙 ${L('Coins de la partie', 'Coins this game')} : ${ramasses}${bonus ? ` (${L('dont bonus', 'bonus')} ${bonus})` : ''}`,
+    moitie ? (gagne ? L(`Seconde chance : tu reçois la moitié, +${gain}`, `Second chance: you get half, +${gain}`) : L('Seconde chance perdue : aucun coin', 'Second chance lost: no coins')) : `+${gain} ${L('ajoutés à ton total', 'added to your total')}`,
+    `💰 Total : ${banque.solde} · 🏆 Record : ${banque.record}${record ? L(' · NOUVEAU RECORD !', ' · NEW RECORD!') : ''}`
+  ];
+  $('texte').replaceChildren(...lignes.map(t => Object.assign(document.createElement('div'), { textContent: t, className: t[0] === '★' ? 'note-finale' : '' })));
+  $('jouer').textContent = suivant ? L(`Niveau ${NIVEAUX[niveau + 1].nom} ➜`, `${tr(NIVEAUX[niveau + 1].nom)} level ➜`) : L('↻ Rejouer', '↻ Play again');
+}
+
+// une seule seconde chance par partie
+function proposerChance() {
+  chanceUtilisee = choixChance = true;
+  mettrePause();
+  effet('defaite');
+  const nom = perso.nom || 'Pingu';
+  const cause = mission.restant === 0 ? L('Le temps est écoulé.', 'Time is up.') : L(`${nom} est intoxiqué.`, `${nom} is poisoned.`);
+  ouvrirFenetre(L('🆘 Une dernière chance !', '🆘 One last chance!'),
+    cause + L(' Tu peux continuer, à condition de terminer le niveau : tu recevras alors la moitié de tes coins. Si tu perds encore, tu ne gagnes rien.',
+      ' You may continue, on condition that you finish the level: you will then receive half of your coins. If you lose again, you get nothing.'),
+    [[L('❤️ Accepter la chance', '❤️ Take the chance'), reprendreChance, 'oui'],
+     [L(`✖ Abandonner (garder ${pieces} 🪙)`, `✖ Give up (keep ${pieces} 🪙)`), () => { chanceUtilisee = false; reprendre(); terminer(false); }, 'non']],
+    () => {});
+}
+function reprendreChance() {
+  choixChance = false;
+  vie = Math.max(vie, 60); bouclier = 5; air = AIR_MAX;
+  if (mission.restant === 0) mission.restant = 25;
+  dangers.forEach(d => d.el.remove()); dangers = [];
+  souris = null;
+  reprendre();
+}
+
+function continuer() {
+  if (suivant) { niveau++; suivant = false; choisir(monde); } else demarrer();
+}
+
+function choisir(cle) {
+  monde = cle;
+  const m = MONDES[cle];
+  carte.style.background = `radial-gradient(circle at 20% 30%, #0006, transparent 30%), ${m.hors}`;
+  $('zone').style.background = `radial-gradient(circle, ${m.zone})`;
+  $('nom').textContent = `${m.icone} ${tr(m.nom)} · ${regle().icone} ${tr(regle().nom)}`;
+  construireMaisons();
+  construireDecor(cle);
+  $('menu').hidden = true;
+  $('menu').blur();
+  demarrer();
+}
+
+function ouvrirMenu() {
+  enPause = false;
+  $('scene').classList.remove('pause');
+  enJeu = false; souris = null;
+  $('ecran').removeAttribute('open');
+  $('menu').hidden = false;
+  $('alerte').textContent = '';
+  $('voile').style.opacity = 0;
+  $('nom').textContent = L('🐧 Pingu sauve la planète', '🐧 Pingu Saves the Planet');
+  choixChance = false;
+  $('phase').textContent = $('score').textContent = '';
+  dessinerCarte();
+}
+
+function avancer(dt) {
+  temps += dt; chrono += dt; bouclier = Math.max(0, bouclier - dt);
+
+  physiqueSaut(dt);
+
+  // 1. La pollution revient sans cesse, un peu moins quand la zone est propre
+  prochainDanger -= dt;
+  if (prochainDanger <= 0) {
+    if (dangers.length < [2, 3, 3][niveau] - (proprete() >= .6 ? 1 : 0)) ajouterDanger(Math.floor(hasard(0, 3)));
+    prochainDanger = regle().attente / 2;
+  }
+
+  // 2. Déplacement (clavier ou souris)
+  const appui = (...c) => c.some(k => touches.has(k)) ? 1 : 0;
+  let dx = appui('ArrowRight', 'KeyD') - appui('ArrowLeft', 'KeyA');
+  let dy = appui('ArrowDown', 'KeyS') - appui('ArrowUp', 'KeyW');
+  if (souris && distance(souris, pingu) > 6) { dx = souris.x - pingu.x; dy = souris.y - pingu.y; }
+  const norme = Math.hypot(dx, dy);
+
+  // 3. Dangers (une maison protège tant qu'il reste de l'air)
+  let degats = 0, alerte = '', lenteur = 1;
+  const maison = dansMaison(pingu);
+  air = borne(air + (maison ? -dt : dt * .6), 0, AIR_MAX);
+  const abri = maison && air > 0;
+  dangers = dangers.filter(d => {                    // un poursuivant disparaît après 9 s (2 s d’alerte comprises)
+    if ((d.age = (d.age || 0) + dt) < (d.info.mobile ? 9 : 14)) return true;
+    d.el.remove(); return false;
+  });
+  for (const d of dangers) {
+    if (d.delai > 0) { d.delai -= dt; if (d.delai <= 0) d.el.classList.remove('bientot'); continue; }
+    const info = d.info;
+    if (info.mobile) {                              // le danger poursuit Pingu
+      const k = distance(d, pingu) || 1;
+      d.x += (pingu.x - d.x) / k * info.mobile * regle().vitesse * dt;
+      d.y += (pingu.y - d.y) / k * info.mobile * regle().vitesse * dt;
+    }
+    if (info.grandit) d.r = Math.min(d.max, d.r + info.grandit * dt);
+    if (info.mobile || info.grandit) placer(d.el, d);
+    if (abri || saut.z > 18 || distance(d, pingu) > d.r + 10) continue;   // en l'air : rien ne touche Pingu
+    alerte = tr(info.alerte);
+    if (!bouclier) degats += info.degats;
+    if (info.lent) lenteur = .5;
+    if (info.secoue && !dansMaison(pingu, 25)) {
+      pingu.x += Math.sin(temps * 7) * 110 * dt;
+      pingu.y += Math.cos(temps * 5) * 110 * dt;
+    }
+  }
+
+  const ancien = { x: pingu.x, y: pingu.y };
+  if (norme) {
+    pingu.x += dx / norme * VITESSE * lenteur * dt;
+    pingu.y += dy / norme * VITESSE * lenteur * dt;
+    if (Math.abs(dx) > 2) pingu.sens = Math.sign(dx);
+  }
+  pingu.x = borne(pingu.x, 20, LARGEUR - 20);
+  pingu.y = borne(pingu.y, 21, HAUTEUR - 21);
+  if (dansMur(pingu) && !dansMur(ancien)) {         // on glisse le long du mur
+    if (!dansMur({ x: pingu.x, y: ancien.y })) pingu.y = ancien.y;
+    else if (!dansMur({ x: ancien.x, y: pingu.y })) pingu.x = ancien.x;
+    else Object.assign(pingu, ancien);
+  }
+
+  vie = Math.max(0, vie - degats * regle().degats * dt);
+
+  MAISONS.forEach(m => m.el.classList.toggle('dedans', m === maison));
+  if (maison) {
+    if (air > 0 && enMer()) alerte = L(`🏝️ À l'abri sur l'île : ${Math.ceil(air)} s avant la marée`, `🏝️ Safe on the island: ${Math.ceil(air)} s before the tide`);
+    else if (air > 0) alerte = L(`🏠 À l'abri · air restant : ${Math.ceil(air)} s`, `🏠 Sheltered · air left: ${Math.ceil(air)} s`);
+    else { degats += 5; alerte = enMer() ? L('🌊 La marée monte ! Quitte l\'île !', '🌊 The tide is rising! Leave the island!') : L('🥵 Plus d\'air ! Sors de la maison !', '🥵 No more air! Leave the house!'); vie = Math.max(0, vie - 5 * dt); }
+  }
+
+  // 5. Objets
+  prochainObjet -= dt;
+  if (prochainObjet <= 0) { ajouterObjet(); prochainObjet = regle().objets * 3; }
+  prochainePiece -= dt;
+  if (prochainePiece <= 0) { ajouterObjet(null, 'piece', 8); prochainePiece = .9; }
+  objets = objets.filter(o => {
+    o.duree -= dt;
+    const pris = distance(o, pingu) < 30 && dansMaison(o) === dansMaison(pingu);
+    if (pris) {
+      effet('objet');
+      if (o.type === 'vie') vie = Math.min(100, vie + 15);
+      if (o.type === 'bouclier') bouclier = 6;
+      if (o.type === 'piece') pieces += 5;
+    }
+    if (pris || o.duree <= 0) { o.el.remove(); return false; }
+    return true;
+  });
+
+  // 6. La mission
+  const conseil = avancerMission(dt);
+  if (conseil === null) return terminer(true);
+  if (conseil && !degats) alerte = conseil;
+
+  // 7. Affichage
+  pinguDiv.style.transform = `translate3d(${pingu.x - 19}px, ${pingu.y - 33}px, ${14 + saut.z}px) rotateX(-${ANGLE}deg) scale(${1.35 * pingu.sens}, 1.35)`;
+  $('ombre').style.transform = `translate3d(${pingu.x - 22}px, ${pingu.y - 3}px, 11px) scale(${1 - saut.z / 130})`;
+  $('saut').disabled = saut.z > 0 || saut.repos > 0;
+  // le nom suit Pingu, à plat pour rester lisible
+  const p = pinguDiv.getBoundingClientRect(), s = scene.getBoundingClientRect(), k = LARGEUR / s.width;
+  $('etiquette').style.left = (p.left + p.width / 2 - s.left) * k + 'px';
+  $('etiquette').style.top = (p.top - s.top) * k - 8 + 'px';
+  pinguDiv.classList.toggle('protege', bouclier > 0);
+  pinguDiv.classList.toggle('blesse', degats > 0);
+  $('voile').style.opacity = degats ? .6 : 0;
+  if ($('alerte').textContent !== alerte) $('alerte').textContent = alerte;
+  $('vie').value = vie;
+  $('vie-txt').textContent = Math.ceil(vie);
+  $('phase').textContent = `🌱 ${Math.round(proprete() * 100)} %${mission.restant === null ? '' : ' · ⏱️ ' + Math.ceil(mission.restant) + ' s'}`;
+  $('score').textContent = `🪙 ${pieces}${bouclier ? ' · 🛡️ ' + Math.ceil(bouclier) + ' s' : ''}`;
+  if (vie <= 0 || mission.restant === 0) chanceUtilisee ? terminer(false) : proposerChance();
+}
+
+// ===== Commandes =====
+// Convertit la position de la souris à l'écran en position sur le sol incliné
+const ANGLE = 48, PERSPECTIVE = 1100, ECHELLE = .82, DECALAGE = -18;
+const MX = 105, MY = 14, ME = .8;                   // place du monde dans l'écran (voir #monde3d)
+function position(e) {
+  const r = scene.getBoundingClientRect();
+  const sx = ((e.clientX - r.left) * LARGEUR / r.width - LARGEUR / 2 - MX) / ME;
+  const sy = ((e.clientY - r.top) * HAUTEUR / r.height - HAUTEUR / 2 - MY) / ME;
+  const cos = Math.cos(ANGLE * Math.PI / 180), sin = Math.sin(ANGLE * Math.PI / 180);
+  const v = PERSPECTIVE * (sy - DECALAGE) / (ECHELLE * (cos * PERSPECTIVE + sy * sin));
+  const u = sx * (PERSPECTIVE - v * ECHELLE * sin) / (PERSPECTIVE * ECHELLE);
+  return { x: u + LARGEUR / 2, y: v + HAUTEUR / 2 };
+}
+scene.addEventListener('pointerdown', e => { if (enJeu && !enPause && !e.target.closest('button, header, #fenetre, #quete')) souris = position(e); });
+addEventListener('pointermove', e => { if (souris) souris = position(e); });
+addEventListener('pointerup', () => souris = null);
+addEventListener('pointercancel', () => souris = null);
+addEventListener('keydown', e => { if (e.target.matches('input, select')) { if (e.code === 'Escape') e.target.blur(); return; } if (enJeu && e.code === 'Space') { e.preventDefault(); if (!e.repeat) sauter(); } if (e.code === 'Escape') return echap(); if (enPause) return; if (enJeu && e.code.startsWith('Arrow')) e.preventDefault(); touches.add(e.code); });
+addEventListener('keyup', e => touches.delete(e.code));
+addEventListener('blur', () => { touches.clear(); souris = null; });
+$('jouer').addEventListener('click', continuer);
+$('bouton-vestiaire').addEventListener('click', e => {
+  e.currentTarget.blur();
+  const v = $('vestiaire');
+  v.hidden = !v.hidden;
+  e.currentTarget.style.visibility = v.hidden ? '' : 'hidden';
+  e.currentTarget.textContent = v.hidden ? L('🎨 Personnaliser', '🎨 Customize') : L('✔ Terminé', '✔ Done');
+  if (v.hidden) dessinerCarte();
+});
+$('retour').addEventListener('click', ouvrirMenu);
+$('b-fini').addEventListener('click', () => { $('bouton-vestiaire').click(); });
+$('saut').addEventListener('click', () => { sauter(); $('saut').blur(); });
+
+// taille du jeu : 100 % = remplit la fenêtre ; le jeu est posé en bas, le ciel continue au-dessus
+function adapter() {
+  const principal = document.querySelector('main'), racine = document.documentElement;
+  const ajuste = Math.max(480, Math.min(racine.clientWidth, innerHeight * 16 / 9));
+  const largeur = Math.floor(ajuste * reglages.taille / 100);
+  principal.style.width = largeur + 'px';
+  scene.style.transform = `scale(${largeur / LARGEUR})`;
+  const hauteur = largeur * HAUTEUR / LARGEUR;
+  racine.style.setProperty('--hauteur', hauteur + 'px');
+  racine.style.setProperty('--vide', Math.max(0, innerHeight - hauteur) / (reglages.taille < 100 ? 2 : 1) + 'px');
+  principal.classList.toggle('reduit', reglages.taille < 100);
+}
+addEventListener('resize', adapter);
+adapter();
+
+construireMaisons();
+creerVestiaire();
+ouvrirMenu();
+
+let avant = performance.now();
+function boucle(t) {
+  const dt = Math.min((t - avant) / 1000, .05);
+  avant = t;
+  if (enJeu && !enPause) avancer(dt);
+  requestAnimationFrame(boucle);
+}
+requestAnimationFrame(boucle);
+
+</script>
+  <script>
+// ############ decor.js ############
+// ===== Décors construits en 3D avec des éléments HTML =====
+const alea = (() => { let g = 7; return () => (g = (g * 16807) % 2147483647) / 2147483647; })();
+
+function bloc3d(parent, classe, x, y, w, h) {
+  const e = document.createElement('div');
+  e.className = classe;
+  Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  parent.appendChild(e);
+  return e;
+}
+
+// un volume : façade, deux côtés et dessus
+function boite(parent, x, y, w, d, h, classe, z = 0) {
+  const g = bloc3d(parent, 'volume ' + classe, 0, 0, 0, 0);
+  g.style.transform = `translateZ(${z}px)`;
+  bloc3d(g, 'face avant', x, y + d - h, w, h);
+  bloc3d(g, 'face cote g', x - h, y, h, d);
+  bloc3d(g, 'face cote d', x + w - h, y, h, d);
+  bloc3d(g, 'face dessus', x, y, w, d).style.transform = `translateZ(${h}px)`;
+  return g;
+}
+
+// un arbre : ombre au sol, puis deux plans croisés (tronc + feuillage)
+function arbre(parent, x, y, taille, classe = '') {
+  const g = bloc3d(parent, 'volume arbre ' + classe, 0, 0, 0, 0);
+  bloc3d(g, 'ombre-arbre', x - taille * .45, y - taille * .2, taille * .9, taille * .4);
+  for (const tour of [0, 90]) {
+    const p = bloc3d(g, 'plan', x - taille / 2, y - taille * 1.35, taille, taille * 1.35);
+    p.style.transform = `rotateZ(${tour}deg) rotateX(-90deg)`;
+    p.innerHTML = '<i class="tronc"></i><i class="feuilles"></i>';
+  }
+}
+
+// vrai si la place est libre (pas sur une maison ni au point de départ)
+const libre = (x, y, m) => !dansMaison({ x, y }, m) && Math.hypot(x - 480, y - 270) > 70;
+
+function semer(n, marge, poser) {
+  for (let i = 0, essais = 0; i < n && essais < 400; essais++) {
+    const x = 30 + alea() * 900, y = 70 + alea() * 440;
+    if (libre(x, y, marge)) { poser(x, y, i); i++; }
+  }
+}
+
+const DECORS = {
+  ville(d, sol) {
+    bloc3d(sol, 'route horizontale', 0, 250, 960, 90);
+    bloc3d(sol, 'route verticale', 380, 0, 90, 540);
+    bloc3d(sol, 'carrefour', 380, 250, 90, 90);
+    for (let x = 8, i = 0; x < 900; x += 105, i++)
+      if (x + 80 < 370 || x > 480) { boite(d, x, 6, 80, 46, 70 + (i * 37) % 75, `immeuble ton${i % 3}`); MURS.push({ x, y: 6, w: 80, h: 46 }); }
+    (niveau === 1 ? [] : [[60, 262, 'rouge'], [250, 305, 'bleu'], [740, 262, 'jaune'], [398, 440, 'blanc']]).forEach(([x, y, c]) => {
+      const v = y > 400, w = v ? 26 : 56, p = v ? 56 : 26;
+      boite(d, x, y, w, p, 13, 'voiture ' + c, 5);
+      MURS.push({ x, y, w, h: p, bas: true });          // on peut sauter par-dessus
+      boite(d, x + (v ? 2 : 14), y + (v ? 14 : 2), v ? 22 : 28, v ? 28 : 22, 11, 'vitres', 18);
+    });
+    [[360, 230], [490, 230], [360, 360], [490, 360], [180, 360], [820, 230]].forEach(([x, y]) => boite(d, x, y, 5, 5, 62, 'lampadaire'));
+    [[60, 390], [130, 480], [880, 400], [800, 490], [300, 470], [910, 180]].forEach(([x, y]) => arbre(d, x, y, 42));
+  },
+  jardin(d, sol) {
+    bloc3d(sol, 'allee', -20, 270, 1000, 48);
+    bloc3d(sol, 'allee', 455, -20, 48, 580);
+    bloc3d(sol, 'bassin', 190, 340, 190, 120);
+    for (let x = 6; x < 950; x += 48) boite(d, x, 14, 40, 14, 26, 'haie');
+    semer(16, 40, (x, y, i) => { if (!(x > 170 && x < 400 && y > 320 && y < 480)) bloc3d(sol, `massif fleur${i % 3}`, x - 26, y - 18, 52, 36); });
+    [[60, 100], [60, 220], [900, 230], [890, 420], [90, 470], [430, 130], [860, 70]].forEach(([x, y]) => arbre(d, x, y, 56));
+    [[520, 225], [300, 235]].forEach(([x, y]) => { boite(d, x, y, 60, 18, 12, 'banc'); boite(d, x, y, 60, 5, 18, 'banc', 12); });
+  },
+  foret(d, sol) {
+    bloc3d(sol, 'allee terre', -20, 275, 1000, 42);
+    semer(34, 35, (x, y, i) => arbre(d, x, y, 40 + (i * 13) % 34, 'sapin'));
+    semer(8, 30, (x, y) => boite(d, x, y, 34, 12, 12, 'tronc-coupe'));
+  },
+  ocean(d, sol) {
+    semer(15, 30, (x, y, i) => bloc3d(sol, 'glacon', x - 45, y - 28, 60 + (i * 17) % 60, 40 + (i * 11) % 30));
+    semer(8, 45, (x, y, i) => boite(d, x, y, 30 + i * 3, 22, 18 + (i * 9) % 30, 'iceberg'));
+  },
+  ile(d, sol) {
+    bloc3d(sol, 'plage', 0, 0, 0, 0).removeAttribute('style');
+    ['herbe', 'lagon'].forEach(c => bloc3d(sol, c, 0, 0, 0, 0).removeAttribute('style'));
+    [[90, 120], [110, 330], [180, 440], [320, 100], [470, 75], [610, 250], [870, 250], [830, 390], [760, 470], [330, 230], [900, 130]]
+      .forEach(([x, y], i) => arbre(d, x, y, 56 + (i * 7) % 24, 'palme'));
+    semer(9, 35, (x, y, i) => boite(d, x, y, 20 + i * 2, 16, 9 + (i * 5) % 14, 'rocher'));
+  }
+};
+
+function construireDecor(monde) {
+  const decor = $('decor'), sol = $('terrain');
+  decor.innerHTML = ''; sol.innerHTML = '';
+  sol.className = 'terrain-' + monde;
+  MURS.length = MAISONS.length * 5;                 // on garde seulement les murs des maisons
+  DECORS[monde](decor, sol);
+}
+
+</script>
+  <script>
+// ############ mission.js ############
+// ===== Missions : nettoyer, remplacer, installer =====
+const DUREE_CHRONO = 50;          // niveau difficile : secondes pour installer les solutions
+const FOCUS = [['Nettoyage', 'Clean-up'], ['Transition écologique', 'Green transition'], ['Solutions durables · 50 s', 'Lasting solutions · 50 s']];
+
+// ----- solutions écologiques construites avec des éléments HTML -----
+function groupe(parent) { return bloc3d(parent, 'volume', 0, 0, 0, 0); }
+function dresser(parent, classe, x, y, w, h, contenu) {      // panneau debout
+  const p = bloc3d(groupe(parent), 'plan ' + classe, x - w / 2, y - h, w, h);
+  p.style.transform = 'rotateX(-90deg)';
+  p.innerHTML = contenu;
+}
+const BATIR = {
+  arbre: (p, x, y) => arbre(p, x, y, 46),
+  palmier: (p, x, y) => arbre(p, x, y, 50, 'palme'),
+  glace: (p, x, y) => boite(p, x - 22, y - 15, 44, 30, 24, 'iceberg', 3),
+  eolienne: (p, x, y) => dresser(p, 'eolienne', x, y, 60, 104, '<i class="mat"></i><i class="pales"></i>'),
+  solaire: (p, x, y) => { const g = groupe(p); boite(g, x - 3, y - 3, 6, 6, 16, 'lampadaire'); bloc3d(g, 'capteur', x - 28, y - 18, 56, 36); },
+  voilier: (p, x, y) => dresser(p, 'voilier', x, y, 56, 58, '<i class="voile1"></i><i class="voile2"></i><i class="coque"></i>'),
+  potager: (p, x, y) => { bloc3d(groupe(p), 'potager', x - 30, y - 22, 60, 44); dresser(p, 'pousse', x, y + 6, 40, 30, '🥕🌽'); },
+  borne: (p, x, y) => { boite(p, x - 9, y - 6, 18, 12, 34, 'borne', 3); dresser(p, 'pousse', x + 20, y + 8, 30, 30, '🚙'); },
+  bac: (p, x, y) => { boite(p, x - 16, y - 12, 32, 24, 24, 'bac', 3); dresser(p, 'pousse', x, y - 14, 30, 52, '💧'); },
+  compost: (p, x, y) => { boite(p, x - 16, y - 13, 32, 26, 22, 'compost', 3); dresser(p, 'pousse', x, y - 14, 30, 50, '♻️'); }
+};
+
+// ----- les objectifs -----
+// o(nombre, icône, [verbe fr, en], secondes à rester, solution, options)
+const o = (n, icone, nom, duree = 0, apres = null, plus = {}) => ({ n, icone, nom, duree, apres, ...plus });
+const papiers = n => o(n, '📄', ['Ramasser les papiers', 'Pick up paper']);
+const bouteilles = n => o(n, '🧴', ['Ramasser les bouteilles', 'Pick up bottles']);
+const canettes = n => o(n, '🥫', ['Ramasser les canettes', 'Pick up cans']);
+const sacs = n => o(n, '🛍️', ['Ramasser les sacs plastique', 'Pick up plastic bags']);
+const flammes = n => o(n, '🔥', ['Éteindre les flammes', 'Put out the flames'], 1, null, { classe: 'flammeche' });
+const petrole = n => o(n, '🛢️', ['Nettoyer la marée noire', 'Clean the oil spill'], 1.4, null, { classe: 'nappe' });
+const place = (n, nom, duree, apres) => o(n, '＋', nom, duree, apres, { classe: 'emplacement' });
+
+const QUETES = {
+  ville: [
+    [[papiers(5), bouteilles(5), sacs(3)]],
+    [[papiers(4), bouteilles(3),
+      o(3, 'voiture', ['Remplacer les voitures par des vélos', 'Swap cars for bikes'], 1.3, '🚲', { lieux: [[110, 285], [265, 310], [780, 285]] }),
+      o(2, 'voiture', ['Installer des bornes électriques', 'Install charging stations'], 1.3, 'borne', { lieux: [[425, 160], [425, 440]] })]],
+    [[papiers(3), bouteilles(3), sacs(2)],
+     [o(3, '🏭', ['Remplacer le charbon par des éoliennes', 'Replace coal with wind turbines'], 1.2, 'eolienne'), place(3, ['Poser des panneaux solaires', 'Set up solar panels'], 1.2, 'solaire')]]
+  ],
+  foret: [
+    [[papiers(4), bouteilles(3), flammes(5)]],
+    [[canettes(3), flammes(6), place(6, ['Planter de nouveaux arbres', 'Plant new trees'], 1.2, 'arbre')]],
+    [[flammes(7), bouteilles(2)],
+     [place(3, ['Lancer les drones de surveillance', 'Launch watch drones'], 1.2, '🚁'), place(3, ['Poster les pompiers', 'Station firefighters'], 1.2, '🚒')]]
+  ],
+  jardin: [
+    [[papiers(4), bouteilles(4), canettes(4)]],
+    [[papiers(2), sacs(3),
+      o(3, '🧪', ['Remplacer les pesticides par l\'eau de pluie', 'Swap pesticides for rainwater'], 1.3, 'bac'),
+      o(6, '🥀', ['Arroser les fleurs', 'Water the flowers'], 1, '🌻')]],
+    [[canettes(3), sacs(3), o(2, '🧪', ['Retirer les produits toxiques', 'Remove toxic products'], 1)],
+     [place(2, ['Installer des composteurs', 'Set up composters'], 1.2, 'compost'), place(2, ['Récupérer l\'eau de pluie', 'Collect rainwater'], 1.2, 'bac'), place(2, ['Poser des hôtels à insectes', 'Add insect hotels'], 1.2, '🐝')]]
+  ],
+  ocean: [
+    [[bouteilles(6), sacs(5), canettes(3)]],
+    [[bouteilles(4), sacs(3), place(4, ['Ajouter des blocs de glace', 'Add ice blocks'], 1.1, 'glace'),
+      o(3, '🚢', ['Remplacer les bateaux par des voiliers', 'Swap ships for sailboats'], 1.4, 'voilier')]],
+    [[petrole(5), sacs(3)],
+     [place(3, ['Installer des hydroliennes', 'Install tidal turbines'], 1.2, 'eolienne'), place(3, ['Poser des bouées à énergie des vagues', 'Deploy wave-energy buoys'], 1.2, '🛟')]]
+  ],
+  ile: [
+    [[bouteilles(5), sacs(4), canettes(4)]],
+    [[bouteilles(4), sacs(2),
+      o(2, '🚤', ['Remplacer les bateaux à moteur par des voiliers', 'Swap motorboats for sailboats'], 1.3, 'voilier'),
+      place(4, ['Planter des palmiers', 'Plant palm trees'], 1.1, 'palmier')]],
+    [[canettes(3), sacs(3), petrole(2)],
+     [o(3, '🛢️', ['Remplacer le diesel par le solaire', 'Replace diesel with solar'], 1.2, 'solaire'), place(2, ['Installer des éoliennes', 'Install wind turbines'], 1.2, 'eolienne'), place(3, ['Cultiver des potagers', 'Grow local food'], 1.2, 'potager')]]
+  ]
+};
+
+let mission = null;
+const taches = () => mission.etapes.flat().flatMap(g => g.elements);
+const proprete = () => { if (!mission) return 0; const t = taches(); return t.filter(x => x.fait).length / t.length; };
+
+function placeLibre(prises) {
+  let p = { x: 480, y: 400 };
+  for (let essai = 0; essai < 600; essai++) {
+    p = { x: hasard(70, 890), y: hasard(85, 490) };
+    const espace = essai < 400 ? 66 : 45;
+    if (dansMaison(p, 32) || distance(p, { x: 480, y: 270 }) < 75) continue;
+    if (MURS.some(r => p.x > r.x - 24 && p.x < r.x + r.w + 24 && p.y > r.y - 20 && p.y < r.y + r.h + 20)) continue;
+    if (prises.some(q => distance(p, q) < espace)) continue;
+    break;
+  }
+  return p;
+}
+
+function montrerTache(t) {
+  const g = t.groupe;
+  if (g.icone === 'voiture') {                       // une vraie voiture en 3D à remplacer
+    t.avant = groupe(objetsDiv);
+    boite(t.avant, t.x - 28, t.y - 13, 56, 26, 13, 'voiture rouge', 5);
+    boite(t.avant, t.x - 14, t.y - 11, 28, 22, 11, 'vitres', 18);
+  }
+  t.el = document.createElement('div');
+  t.el.className = `tache ${g.classe || (g.duree ? 'polluant' : 'dechet')}${g.icone === 'voiture' ? ' auto' : ''}`;
+  t.el.style.left = t.x - 22 + 'px';
+  t.el.style.top = t.y - 22 + 'px';
+  t.el.innerHTML = `<span class="sprite"><i class="jauge"><i></i></i><b>${g.icone === 'voiture' ? '💨' : g.icone}</b></span>`;
+  objetsDiv.appendChild(t.el);
+}
+
+function creerMission() {
+  const prises = [];
+  mission = { etape: 0, restant: null, texte: '' };
+  mission.etapes = QUETES[monde][niveau].map(etape => etape.map(modele => {
+    const g = { ...modele };
+    g.elements = Array.from({ length: g.n }, (_, i) => {
+      const p = g.lieux ? { x: g.lieux[i][0], y: g.lieux[i][1] } : placeLibre(prises);
+      prises.push(p);
+      return { ...p, groupe: g, avance: 0, fait: false };
+    });
+    return g;
+  }));
+  mission.etapes[0].forEach(g => g.elements.forEach(montrerTache));
+  majTheme(); ecrireQuete();
+}
+
+function reussir(t) {
+  const g = t.groupe;
+  t.fait = true;
+  pieces += 10;
+  effet('objet');
+  t.el.remove();
+  if (t.avant) t.avant.remove();
+  const bravo = bloc3d(objetsDiv, 'bravo', t.x - 30, t.y - 20, 60, 24);
+  bravo.innerHTML = '<span>✨ +10</span>';
+  setTimeout(() => bravo.remove(), 900);
+  if (!g.apres) return;
+  if (BATIR[g.apres]) BATIR[g.apres](objetsDiv, t.x, t.y);
+  else dresser(objetsDiv, 'pousse grand', t.x, t.y, 46, 46, g.apres);
+}
+
+// renvoie un conseil à afficher ; gère aussi les étapes et le chrono
+function avancerMission(dt) {
+  let conseil = '';
+  for (const g of mission.etapes[mission.etape]) for (const t of g.elements) {
+    if (t.fait) continue;
+    const proche = distance(t, pingu) < (g.icone === 'voiture' ? 44 : 32) && saut.z < 14;
+    if (proche && !g.duree) { reussir(t); continue; }
+    t.avance = borne(t.avance + (proche ? dt : -dt * .5), 0, g.duree);
+    if (proche) conseil = `⏳ ${L(...g.nom)}… ${Math.round(t.avance / g.duree * 100)} %`;
+    t.el.classList.toggle('proche', proche);
+    t.el.classList.toggle('commence', t.avance > 0);
+    t.el.querySelector('.jauge i').style.width = (g.duree ? t.avance / g.duree * 100 : 0) + '%';
+    if (g.duree && t.avance >= g.duree) reussir(t);
+  }
+  if (mission.etapes[mission.etape].every(g => g.elements.every(t => t.fait))) {
+    if (mission.etape === mission.etapes.length - 1) { majTheme(); ecrireQuete(); return null; }
+    mission.etape++;                                  // niveau difficile : les solutions, contre la montre
+    mission.restant = DUREE_CHRONO;
+    mission.etapes[mission.etape].forEach(g => g.elements.forEach(montrerTache));
+    effet('victoire');
+  }
+  if (mission.restant !== null) mission.restant = Math.max(0, mission.restant - dt);
+  majTheme(); ecrireQuete();
+  return conseil;
+}
+
+// l'écran passe du gris sale aux couleurs brillantes
+function majTheme() {
+  const v = proprete();
+  const racine = document.documentElement.style;
+  racine.setProperty('--propre', v.toFixed(3));
+  // seul le décor est sali : les déchets, Pingu et les nouvelles solutions restent bien visibles
+  racine.setProperty('--sale', `grayscale(${(.9 * (1 - v)).toFixed(2)}) sepia(${(.5 * (1 - v)).toFixed(2)}) brightness(${(.68 + .42 * v).toFixed(2)}) saturate(${(1 + .35 * v).toFixed(2)})`);
+  $('scene').classList.toggle('brillant', v >= .99);
+}
+
+function ecrireQuete() {
+  const difficile = mission.etapes.length > 1, pc = Math.round(proprete() * 100);
+  const titre = difficile ? (mission.etape ? L('Étape 2 : solutions durables', 'Step 2: lasting solutions') : L('Étape 1 : dépollution', 'Step 1: clean-up')) : L(...FOCUS[niveau]);
+  const lignes = mission.etapes[mission.etape].map(g => {
+    const n = g.elements.filter(t => t.fait).length;
+    return `<li class="${n === g.n ? 'ok' : ''}"><span>${n === g.n ? '✅' : g.icone === 'voiture' ? '🚗' : g.icone}</span>${L(...g.nom)}<b>${n}/${g.n}</b></li>`;
+  }).join('');
+  const chrono = mission.restant === null ? (difficile ? L('Ensuite : 50 s pour installer les solutions', 'Next: 50 s to install solutions') : '') : `⏱️ ${Math.ceil(mission.restant)} s`;
+  const co2 = monde === 'ile' && difficile ? `<p class="co2">🏭 CO₂ : ${100 - pc} %</p>` : '';
+  const texte = `<h3>📜 ${L('Quête', 'Quest')}</h3><p class="etape">${titre}</p><ul>${lignes}</ul>
+    <p class="score">🌱 ${L('Propreté', 'Cleanliness')} <b>${pc} %</b></p><progress max="100" value="${pc}"></progress>${co2}
+    ${chrono ? `<p class="chrono${mission.restant !== null && mission.restant < 15 ? ' urgent' : ''}">${chrono}</p>` : ''}`;
+  if (texte !== mission.texte) $('quete').innerHTML = mission.texte = texte;
+}
+
+// note sur 5 étoiles
+function noter() {
+  const limite = taches().length * 4.5 + 15;
+  let note = 5;
+  const raisons = [];
+  if (vie < 70) { note--; raisons.push(L('santé sous 70', 'health below 70')); }
+  if (vie < 35) { note--; raisons.push(L('santé sous 35', 'health below 35')); }
+  if (chanceUtilisee) { note--; raisons.push(L('seconde chance utilisée', 'second chance used')); }
+  if (niveau < 2 ? temps > limite : mission.restant < 10) { note--; raisons.push(L('un peu lent', 'a bit slow')); }
+  return { note: Math.max(1, note), raisons };
+}
+const etoiles = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+
+</script>
+  <script>
+// ############ interface.js ############
+// ===== Menu principal, connexion, paramètres, pause et confirmations =====
+const accueil = $('accueil'), fenetre = $('fenetre');
+let annuler = null, parti = false, compte = '', comptes = [];
+
+const lire = (cle, defaut) => { try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; } };
+const ecrire = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)); } catch {} };
+
+// fenêtre générique : titre, texte, liste de boutons [texte, action, classe]
+function ouvrirFenetre(titre, texte, boutons, surEchap) {
+  fenetre.innerHTML = '<div class="cadre-fenetre"><h3></h3><div class="contenu"></div><div class="rangee"></div></div>';
+  fenetre.querySelector('h3').textContent = titre;
+  const contenu = fenetre.querySelector('.contenu');
+  if (typeof texte === 'string') contenu.textContent = texte; else contenu.append(...texte);
+  for (const [libelle, action, classe] of boutons) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = libelle; b.className = classe || '';
+    b.onclick = () => { effet('clic'); action(); };
+    fenetre.querySelector('.rangee').appendChild(b);
+  }
+  annuler = surEchap || fermerFenetre;
+  fenetre.hidden = false;
+  document.activeElement.blur();
+}
+function fermerFenetre() { fenetre.hidden = true; annuler = null; }
+function demander(question, oui, non = fermerFenetre) {
+  ouvrirFenetre('Confirmation', question, [[L('✔ Oui', '✔ Yes'), () => { fermerFenetre(); oui(); }, 'oui'], [L('✖ Non', '✖ No'), non, 'non']], non);
+}
+const creerElement = (balise, proprietes) => Object.assign(document.createElement(balise), proprietes);
+
+// ----- menu principal -----
+function versAccueil() {
+  fermerFenetre();
+  ouvrirMenu();
+  parti = false;
+  $('fin-jeu').hidden = true;
+  majAccueil();
+  accueil.hidden = false;
+}
+function versCarte() { fermerFenetre(); accueil.hidden = true; ouvrirMenu(); }
+function majAccueil() {
+  $('marcheur').innerHTML = pinguSVG(90);
+  const p = profils[compte];
+  $('qui').textContent = compte ? [L(`Connecté : ${compte}`, `Signed in: ${compte}`), p && tr(p.genre), p && L(`${p.age} ans`, `age ${p.age}`)].filter(Boolean).join(' · ') : L('Mode invité', 'Guest mode');
+  $('b-continuer').disabled = total() === 0;
+  majBanque();
+}
+function majBanque() {
+  const texte = `💰 ${banque.solde} · 🏆 ${banque.record}`;
+  if ($('banque').textContent !== texte) $('banque').textContent = texte;
+  $('banque').title = L('Total des coins · Record en une partie', 'Total coins · Best single game');
+}
+
+// chaque profil ne porte que les tenues qu'il a achetées
+function verifierTenue() {
+  if (!possede(perso.tenue)) perso.tenue = 'aucune';
+  creerVestiaire();
+}
+
+// ----- connexion (profil enregistré sur cet ordinateur) -----
+let profils = {};
+function connecter(pseudo, fiche) {
+  compte = pseudo.trim().slice(0, 14);
+  if (compte && !comptes.includes(compte)) comptes.push(compte);
+  if (compte && fiche) profils[compte] = fiche;
+  ecrire('pingu-comptes', comptes); ecrire('pingu-compte', compte); ecrire('pingu-profils', profils);
+  chargerProgression(compte);
+  perso.nom = compte || 'Pingu';
+  verifierTenue();
+  fermerFenetre();
+  versAccueil();
+}
+function fenetreConnexion() {
+  const actuel = profils[compte] || {};
+  const champ = creerElement('input', { id: 'pseudo', maxLength: 14, placeholder: L('Ton pseudo', 'Your nickname'), autocomplete: 'off', value: compte });
+  const genre = creerElement('select', { id: 'genre' });
+  [['', L('Genre…', 'Gender…')], ['Fille', tr('Fille')], ['Garçon', tr('Garçon')]].forEach(([v, t]) => genre.appendChild(creerElement('option', { value: v, textContent: t })));
+  genre.value = actuel.genre || '';
+  const age = creerElement('input', { id: 'age', type: 'number', min: 5, max: 99, placeholder: L('Âge', 'Age'), value: actuel.age || '' });
+  const erreur = creerElement('p', { id: 'erreur', role: 'alert' });
+  const valider = () => {
+    const a = Number(age.value);
+    if (!champ.value.trim()) { erreur.textContent = L('Écris ton pseudo.', 'Type your nickname.'); return champ.focus(); }
+    if (!genre.value) { erreur.textContent = L('Choisis ton genre.', 'Choose your gender.'); return genre.focus(); }
+    if (!Number.isInteger(a) || a < 5 || a > 99) { erreur.textContent = L('Indique un âge entre 5 et 99.', 'Enter an age from 5 to 99.'); return age.focus(); }
+    connecter(champ.value, { genre: genre.value, age: a });
+  };
+  [champ, age].forEach(c => c.onkeydown = e => { if (e.key === 'Enter') valider(); if (e.key === 'Escape') fermerFenetre(); });
+  [champ, genre, age].forEach(c => c.addEventListener('input', () => erreur.textContent = ''));
+  const liste = creerElement('div', { className: 'rangee' });
+  // un profil déjà complet se connecte d'un clic ; sinon on remplit la fiche
+  comptes.forEach(c => liste.appendChild(creerElement('button', { type: 'button', textContent: '🐧 ' + c, onclick: () => { if (profils[c]) return connecter(c); champ.value = c; genre.focus(); } })));
+  const info = creerElement('small', { textContent: L('Profil gardé sur cet ordinateur, sans mot de passe.', 'Profile kept on this computer, no password.') });
+  const boutons = [[L('Se connecter', 'Sign in'), valider, 'oui'], [L('Annuler', 'Cancel'), fermerFenetre]];
+  if (compte) boutons.splice(1, 0, [L('Se déconnecter', 'Sign out'), () => connecter(''), 'non']);
+  ouvrirFenetre(L('👤 Connexion', '👤 Sign in'), [champ, genre, age, erreur, liste, info], boutons);
+  champ.focus();
+}
+
+// ----- paramètres -----
+function appliquerReglages() {
+  reglerVolume();
+  $('scene').classList.toggle('sans-animations', !reglages.animations);
+  ecrire('pingu-reglages', reglages);
+}
+function regler(taille) {
+  reglages.taille = borne(Math.round(taille / 10) * 10, 50, 160);
+  $('taille-txt').textContent = reglages.taille + '%';
+  const barre = document.getElementById('r-taille');
+  if (barre) barre.value = reglages.taille;
+  ecrire('pingu-reglages', reglages);
+  adapter();
+}
+function changerLangue(langue) {
+  reglages.langue = langue;
+  appliquerReglages();
+  traduireStatique();
+  creerVestiaire();
+  ouvrirMenu();
+  majAccueil();
+  adapter();
+}
+function pleinEcran() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+}
+function fenetreParametres() {
+  const ligne = (texte, controle) => { const l = creerElement('label', { className: 'reglage' }); l.append(texte, controle); return l; };
+  const cases = [['musique', L('🎵 Musique et ambiance', '🎵 Music and ambience')], ['effets', L('🔔 Effets sonores', '🔔 Sound effects')], ['animations', L('✨ Animations du menu', '✨ Menu animations')]].map(([cle, texte]) => {
+    const c = creerElement('input', { type: 'checkbox', checked: reglages[cle], id: 'r-' + cle });
+    c.onchange = () => { reglages[cle] = c.checked; appliquerReglages(); };
+    return ligne(texte, c);
+  });
+  const volume = creerElement('input', { type: 'range', min: 0, max: 100, value: reglages.volume, id: 'r-volume' });
+  volume.oninput = () => { reglages.volume = Number(volume.value); appliquerReglages(); };
+  const taille = creerElement('input', { type: 'range', min: 50, max: 160, step: 10, value: reglages.taille, id: 'r-taille' });
+  taille.onchange = () => regler(Number(taille.value));
+  const langue = creerElement('select', { id: 'r-langue' });
+  [['fr', 'Français'], ['en', 'English']].forEach(([v, t]) => langue.appendChild(creerElement('option', { value: v, textContent: t })));
+  langue.value = reglages.langue;
+  langue.onchange = () => { changerLangue(langue.value); fenetreParametres(); };
+  ouvrirFenetre(L('⚙️ Paramètres', '⚙️ Settings'), [ligne(L('🌍 Langue', '🌍 Language'), langue), ...cases, ligne('🔊 Volume', volume), ligne(L('🔍 Taille du jeu', '🔍 Game size'), taille), ligneEtoiles()], [
+    [L('🗑️ Effacer ma progression', '🗑️ Erase my progress'), () => demander(L('Effacer tous les niveaux réussis ? Les coins et le record sont gardés.', 'Erase all cleared levels? Coins and record are kept.'), () => { effacerProgression(); majAccueil(); fenetreParametres(); }, fenetreParametres), 'non'],
+    [L('✔ Terminé', '✔ Done'), fermerFenetre, 'oui']
+  ]);
+}
+
+// ----- note du jeu avec des étoiles (gardée sur cet ordinateur) -----
+function ligneEtoiles() {
+  const bloc = creerElement('div', { id: 'note' });
+  const titre = creerElement('strong', { textContent: L('Note le jeu', 'Rate the game') });
+  const rangee = creerElement('div', { id: 'etoiles' });
+  const merci = creerElement('small', { id: 'merci' });
+  const qui = compte || '';
+  const montrer = n => {
+    [...rangee.children].forEach((e, i) => { e.classList.toggle('pleine', i < n); e.setAttribute('aria-pressed', i < n); });
+    const note = lire('pingu-notes', {})[qui] || 0;
+    merci.textContent = note ? L(`Merci pour ta note : ${note}/5`, `Thanks for your rating: ${note}/5`) : L('Clique sur une étoile', 'Click on a star');
+  };
+  const actuelle = () => lire('pingu-notes', {})[qui] || 0;
+  for (let n = 1; n <= 5; n++) {
+    const e = creerElement('button', { type: 'button', textContent: '★' });
+    e.setAttribute('aria-label', n + '/5');
+    e.onmouseenter = () => montrer(n);
+    e.onclick = () => { effet('clic'); ecrire('pingu-notes', { ...lire('pingu-notes', {}), [qui]: n }); montrer(n); };
+    rangee.appendChild(e);
+  }
+  rangee.onmouseleave = () => montrer(actuelle());
+  bloc.append(titre, rangee, merci);
+  montrer(actuelle());
+  return bloc;
+}
+
+// ----- aide -----
+function fenetreAide() {
+  const enCours = enJeu && !enPause;
+  if (enCours) mettrePause();
+  const fermer = enCours ? reprendre : fermerFenetre;
+  const points = [
+    ['🎯', L('Nettoie la zone polluée : suis la Quête affichée à gauche.', 'Clean the polluted zone: follow the Quest on the left.')],
+    ['✋', L('Déchets : passe dessus. Flammes, objets à remplacer et emplacements ＋ : reste dessus jusqu\'à la fin de la jauge.', 'Litter: walk over it. Flames, items to replace and ＋ spots: stay on them until the bar is full.')],
+    ['⏱️', L('Difficile : après la dépollution, 50 s pour installer les solutions.', 'Hard: after the clean-up, 50 s to install the solutions.')],
+    ['⭐', L('Note sur 5 étoiles : garde ta santé et sois rapide.', 'Rating out of 5 stars: protect your health and be quick.')],
+    ['🖱️', L('Souris : maintiens le clic, Pingu suit le curseur.', 'Mouse: hold the click, Pingu follows the pointer.')],
+    ['⌨️', L('Clavier : flèches ou ZQSD. Échap : pause.', 'Keyboard: arrows or WASD. Esc: pause.')],
+    ['⤴️', L('Espace ou « Sauter » : en l\'air, les dangers ne te touchent pas.', 'Space or "Jump": in the air, hazards cannot hit you.')],
+    ['☣️', L('Évite les cercles de pollution. Les cercles qui clignotent arrivent.', 'Avoid pollution circles. Blinking ones are about to appear.')],
+    ['🏠', L('Maisons (ou îles dans l\'océan) : abri pendant quelques secondes.', 'Houses (or islands in the ocean): shelter for a few seconds.')],
+    ['🪙', L('Coins : 💰 total, 🏆 record. Achète des tenues dans Personnaliser.', 'Coins: 💰 total, 🏆 best game. Buy outfits in Customize.')],
+    ['🆘', L('Première défaite : une seconde chance. Termine pour gagner la moitié des coins.', 'First defeat: a second chance. Finish to win half of the coins.')],
+    ['🗺️', L('Chaque monde a 3 niveaux : réussis-en un pour ouvrir le suivant.', 'Each world has 3 levels: clear one to unlock the next.')]
+  ].map(([icone, texte]) => { const p = creerElement('p', { className: 'conseil' }); p.append(creerElement('span', { textContent: icone }), creerElement('span', { textContent: texte })); return p; });
+  ouvrirFenetre(L('❓ Comment jouer', '❓ How to play'), points, [[L('✔ J\'ai compris', '✔ Got it'), fermer, 'oui']], fermer);
+}
+
+// ----- pendant la partie -----
+function mettrePause() {
+  enPause = true; souris = null; touches.clear();
+  $('scene').classList.add('pause');
+}
+function reprendre() {
+  fermerFenetre();
+  enPause = false;
+  $('scene').classList.remove('pause');
+  document.activeElement.blur();
+}
+function fenetrePause() {
+  if (!enJeu) return;
+  mettrePause();
+  ouvrirFenetre(L('⏸ Jeu en pause', '⏸ Game paused'), L('Prends ton temps.', 'Take your time.'), [[L('▶ Continuer', '▶ Resume'), reprendre, 'oui'], [L('🗺️ Changer de monde', '🗺️ Choose a world'), changerDeMonde], [L('✖ Quitter', '✖ Quit'), quitterPartie, 'non']], reprendre);
+}
+function fenetreResume() {
+  if (!enJeu) return;
+  mettrePause();
+  const lignes = [
+    `${L('Joueur', 'Player')} : ${perso.nom || 'Pingu'}`, `${L('Monde', 'World')} : ${tr(MONDES[monde].nom)}`, `${L('Niveau', 'Level')} : ${tr(regle().nom)}`,
+    `🌱 ${L('Propreté', 'Cleanliness')} : ${Math.round(proprete() * 100)} %`, `${L('Vie', 'Health')} : ${Math.ceil(vie)}`, `🪙 Coins : ${pieces}`, `💰 Total : ${banque.solde} · 🏆 Record : ${banque.record}`,
+    `${L('Temps', 'Time')} : ${Math.floor(temps)} s`, `${L('Niveaux réussis', 'Levels cleared')} : ${total()}/15`
+  ].map(t => creerElement('p', { textContent: t }));
+  ouvrirFenetre(L('📋 Résumé de la partie', '📋 Game summary'), lignes, [[L('▶ Continuer', '▶ Resume'), reprendre, 'oui']], reprendre);
+}
+// demande Oui / Non ; « Non » revient à la situation d'avant
+function confirmerEnJeu(question, oui) {
+  if (!enJeu) return;
+  const etaitEnPause = enPause;
+  mettrePause();
+  demander(question, oui, etaitEnPause ? fenetrePause : reprendre);
+}
+const quitterPartie = () => confirmerEnJeu(L('Quitter la partie ? Elle ne sera pas sauvegardée.', 'Quit the game? It will not be saved.'), versAccueil);
+const changerDeMonde = () => confirmerEnJeu(L('Changer de monde ? La partie en cours sera perdue.', 'Change world? The current game will be lost.'), () => { reprendre(); ouvrirMenu(); });
+
+function echap() {
+  if (!fenetre.hidden) return annuler && annuler();
+  if (enJeu) return fenetrePause();
+  if (accueil.hidden) versAccueil();
+}
+
+// ----- boutons -----
+const brancher = (id, action) => $(id).addEventListener('click', e => { e.currentTarget.blur(); activerAudio(); effet('clic'); action(); });
+brancher('b-connexion', fenetreConnexion);
+brancher('b-nouveau', () => {
+  const lancer = () => { effacerProgression(); versCarte(); };
+  total() ? demander(L('Commencer une nouvelle partie ? Les niveaux seront effacés, les coins gardés.', 'Start a new game? Levels will be erased, coins are kept.'), lancer) : lancer();
+});
+brancher('b-continuer', () => { versCarte(); ouvrirNiveaux(position0); });
+brancher('b-mondes', versCarte);
+brancher('b-parametres', fenetreParametres);
+brancher('b-quitter', () => demander(L('Veux-tu vraiment quitter le jeu ?', 'Do you really want to quit?'), () => {
+  parti = true;
+  $('fin-jeu').hidden = false;
+  window.close();                    // le navigateur peut refuser de fermer l'onglet
+}));
+brancher('b-revenir', versAccueil);
+brancher('b-principal', versAccueil);
+brancher('b-pause', fenetrePause);
+brancher('b-reprendre', reprendre);
+brancher('b-resume', fenetreResume);
+brancher('b-sortir', quitterPartie);
+brancher('b-moins', () => regler(reglages.taille - 10));
+brancher('b-plus', () => regler(reglages.taille + 10));
+brancher('b-plein', pleinEcran);
+brancher('aide', fenetreAide);
+
+addEventListener('pointerdown', activerAudio);
+addEventListener('keydown', activerAudio);
+document.addEventListener('visibilitychange', () => { if (document.hidden && enJeu && !enPause) fenetrePause(); });
+
+// boutons du haut et musique suivent l'état du jeu
+function actualiser() {
+  $('commandes').hidden = !enJeu || choixChance;
+  $('saut').hidden = !enJeu;
+  $('quete').hidden = !enJeu;
+  ['nom', 'phase', 'score'].forEach(id => $(id).style.visibility = enJeu ? 'visible' : 'hidden');
+  document.body.classList.toggle('en-jeu', $('menu').hidden && accueil.hidden);
+  majBanque();
+  document.querySelector('header label').style.visibility = enJeu ? 'visible' : 'hidden';
+  $('b-pause').disabled = enPause;
+  $('b-reprendre').disabled = !enPause;
+  changerAmbiance(!reglages.musique || parti || enPause || document.hidden ? null : enJeu ? monde : 'menu');
+  jouerAmbiance();
+}
+setInterval(actualiser, 100);
+
+comptes = lire('pingu-comptes', []);
+compte = lire('pingu-compte', '');
+profils = lire('pingu-profils', {});
+chargerProgression(compte);
+appliquerReglages();
+traduireStatique();
+verifierTenue();
+regler(reglages.taille);
+versAccueil();
+actualiser();
+
+</script>
+</body>
+</html>

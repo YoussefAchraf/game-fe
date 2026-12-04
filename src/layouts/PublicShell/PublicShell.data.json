@@ -6,6 +6,8 @@
   "mapKey": "common:nav.map",
   "howKey": "common:shell.how",
   "orgsKey": "common:shell.orgs",
+  "gameKey": "common:nav.game",
+  "gameOpenKey": "common:nav.gameOpen",
   "signInKey": "common:shell.signIn",
   "getStartedKey": "common:shell.getStarted",
   "footer": {

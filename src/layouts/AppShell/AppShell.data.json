@@ -2,6 +2,8 @@
   "appNameKey": "common:appName",
   "mainNavLabelKey": "common:shell.mainNav",
   "logSessionKey": "common:nav.logSession",
+  "gameKey": "common:nav.game",
+  "gameOpenKey": "common:nav.gameOpen",
   "collapseKey": "common:shell.collapse",
   "expandKey": "common:shell.expand",
   "adminSectionKey": "common:shell.adminSection",

@@ -18,6 +18,7 @@ import type { IconName } from '@/shared/components/Icon/Icon';
 import { IconButton } from '@/shared/components/IconButton/IconButton';
 import { Logo } from '@/shared/components/Logo/Logo';
 import { useTheme } from '@/shared/hooks/useTheme';
+import { openGame } from '@/shared/lib/gameModal';
 
 interface INavItem {
   id: string;
@@ -70,6 +71,12 @@ export function AppShell({ role, userMenu }: IAppShellProps): ReactElement {
         <nav aria-label={t(data.mainNavLabelKey)} className={styles.sideNav}>
           <ul role="list" className={styles.navList}>
             {nav.map(renderItem)}
+            <li>
+              <button type="button" className={`${styles.navLink} ${styles.navButton}`} aria-haspopup="dialog" title={t(data.gameOpenKey)} onClick={openGame}>
+                <Icon name="game" />
+                <span className={styles.navLabel}>{t(data.gameKey)}</span>
+              </button>
+            </li>
           </ul>
           {adminNav.length ? (
             <>
@@ -126,6 +133,12 @@ export function AppShell({ role, userMenu }: IAppShellProps): ReactElement {
               </NavLink>
             </li>
           ))}
+          <li>
+            <button type="button" className={`${styles.bottomLink} ${styles.navButton}`} aria-haspopup="dialog" title={t(data.gameOpenKey)} onClick={openGame}>
+              <Icon name="game" />
+              <span>{t(data.gameKey)}</span>
+            </button>
+          </li>
           {adminNav.map((item) => (
             <li key={item.id}>
               <NavLink to={href(item)} className={({ isActive }) => (isActive ? `${styles.bottomLink} ${styles.bottomActive}` : styles.bottomLink)}>
