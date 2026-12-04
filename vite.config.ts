@@ -19,10 +19,15 @@ function gamePage(source = 'game.html'): Plugin {
       const css: string[] = [];
       let html = readFileSync(path.resolve(import.meta.dirname, source), 'utf8');
       // Case-insensitive and attribute-tolerant; the final check below refuses anything left inline.
-      html = html.replace(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi, (_match, body: string) => {
-        css.push(body);
-        return '';
-      });
+      // Repeated until stable so a block nested in another cannot survive one pass.
+      let previous: string;
+      do {
+        previous = html;
+        html = html.replace(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi, (_match, body: string) => {
+          css.push(body);
+          return '';
+        });
+      } while (html !== previous);
       let attribute = 0;
       html = html.replace(/\sstyle\s*=\s*"([^"]*)"/gi, (_match, rules: string) => {
         attribute += 1;
