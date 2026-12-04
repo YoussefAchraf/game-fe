@@ -1,0 +1,13 @@
+{
+  "signInKey": "auth:menu.signIn",
+  "signOutKey": "auth:menu.signOut",
+  "menuLabelKey": "auth:menu.label",
+  "accountKey": "auth:menu.account",
+  "sessionsKey": "auth:menu.sessions",
+  "preferencesKey": "auth:menu.preferences",
+  "roleKeys": {
+    "waterman": "auth:roles.waterman",
+    "moderator": "auth:roles.moderator",
+    "super_admin": "auth:roles.super_admin"
+  }
+}

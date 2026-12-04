@@ -5,19 +5,26 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
-import { resetHelloDb } from './handlers/helloHandlers';
+import { resetAssistantDb } from './handlers/assistantHandlers';
+import { resetAuthDb } from './handlers/authHandlers';
+import { resetDataDb } from './handlers/dataHandlers';
 import { server } from './server';
 import { i18n } from '@/shared/i18n';
 
 beforeAll(async () => {
   server.listen({ onUnhandledRequest: 'error' });
   await i18n.changeLanguage('en');
+  resetAuthDb();
+  resetDataDb();
+  resetAssistantDb();
 });
 
 afterEach(() => {
   cleanup();
   server.resetHandlers();
-  resetHelloDb();
+  resetAuthDb();
+  resetDataDb();
+  resetAssistantDb();
 });
 
 afterAll(() => {

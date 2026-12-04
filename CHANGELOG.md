@@ -9,13 +9,59 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
 ### Added
+- In-app assistant (020): floating "Ask Neptune" bubble opening a chat panel (suggested questions, typed-out
+  answers, spot chips, page links, errors with retry), shown when the backend reports it enabled (EN / FR).
+
+### Fixed
+- ServerGate tests observe the "waking" phase with a longer slow threshold (flaky under load).
+
+## [0.2.2] - 2026-12-04
+
+### Added
+- Landing page content (019): product overview, key figures, features, audiences, "How it works" (#how),
+  "For organizations" (#organizations) with plans, trust, FAQ and a final call to action (EN / FR).
+
+## [0.2.1] - 2026-12-04
+
+### Fixed
+- Permissions-Policy allows geolocation for the site itself, so the map "locate me" button works (019).
+
+## [0.2.0] - 2026-12-04
+
+### Added
+- New design system and app shell (019): tokens v2 (light, dark, Sun mode, contrast-tested), motion, shared components, responsive sidebar / bottom nav, toasts, theme and language preferences.
+- Account (003, 004): register, email verification, forgot / reset password, account page (profile, security, preferences). See docs/features/auth.md.
+- Spot map and forecasts (005, 007): clustered Leaflet map, list and search, spot preview, spot page with now / 24 h / 7 days forecast. See docs/features/spots.md.
+- Surf session logbook (008): log, list by month, detail and edit. See docs/features/sessions.md.
+- Admin data exports (008): CSV of pseudonymized sessions for super admins. See docs/features/admin.md.
+
+### Changed
+- After sign-in the default destination is the map.
+
+### Fixed
+- Forecast daily min / max no longer returns NaN.
+
+### Removed
+- The hello reference feature.
+
+### Security
+- CSP img-src allows the OpenStreetMap tile server.
+
+## [0.1.0] - 2026-12-03
+
+### Added
+- Sign in and session (002): /sign-in page (GuestRoute), header user menu with sign out, session restored on reload (whoami), silent single-flight refresh and CSRF echo in apiClient, ProtectedRoute guard for signed-in screens; error codes TOKEN_INVALID, EMAIL_NOT_VERIFIED, CONSENT_REQUIRED, FORECAST_UNAVAILABLE; shared user type per auth.yaml 2.0.0. See docs/features/auth.md.
+- Neptune home page at `/` (product tagline, introduction, three pillars; fr default, en) (001).
 - Wake-up splash (server gate): an animated splash says the server is waking up; the app mounts only when the backend and its database are ready (free hosting sleeps). See docs/features/server-status.md.
 
 ### Security
 - Security hardening: GitHub Actions pinned to commit SHAs; README table escaping fixed (CodeQL); SECURITY.md; squash merges into dev. Docker build takes the public VITE_* values from Actions variables.
 
 ### Changed
+- Rebranded to Neptune (package `neptune-fe`, app name, page title, footer); default locale fr; apiClient timeout 60 s for free-hosting cold starts (ADR 0008); the hello reference page moves to `/hello` and is mounted in dev/test builds only (001).
 - Hello template replaces the placeholders: stack status (frontend / API / database from /api/ready), a name form that POSTs to the backend and shows "hello <name>", and the greetings list read from PostgreSQL; four-file components, TanStack Query, react-hook-form + zod, en/fr.
 - Only necessary infrastructure kept: json-server mock, theme store and unused dependencies (date-fns, lucide-react, motion, zustand, react-query-devtools) removed; dark theme follows prefers-color-scheme.
 - Test runner launched from the canonical path (scripts/run-vitest.mjs): Windows lowercase drive letters broke Vitest; ApiError registered as the TanStack Query error type.

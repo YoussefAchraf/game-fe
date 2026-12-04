@@ -1,0 +1,10 @@
+/* SignInForm - tokens only; fields from shared/components/Field. */
+.form {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.forgot {
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-medium);
+}

@@ -1,0 +1,44 @@
+@import '@/styles/breakpoints.css';
+
+/* UserMenu - avatar trigger; name + role from tablet. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-target-min);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-md);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.who {
+  display: none;
+}
+
+.name {
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
+}
+
+.role {
+  font-size: var(--font-size-100);
+  color: var(--color-text-subtle);
+}
+
+.chevron {
+  color: var(--color-text-muted);
+}
+
+.prefs {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+}
+
+@media (--bp-tablet) {
+  .who {
+    display: grid;
+    text-align: start;
+    line-height: 1.25;
+  }
+}
