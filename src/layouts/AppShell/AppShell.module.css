@@ -82,6 +82,14 @@
   box-shadow: var(--shadow-md);
 }
 
+.navButton {
+  inline-size: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
 .bottomList {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);

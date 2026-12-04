@@ -7,7 +7,7 @@
  */
 import {
   Activity, ArrowLeft, ArrowRight, Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck,
-  Clock, CloudOff, Compass, Contrast, Download, Droplets, Eye, EyeOff, FileDown, Fish, Flag, Inbox, Info, Languages,
+  Clock, CloudOff, Compass, Contrast, Download, Droplets, Eye, EyeOff, FileDown, Fish, Flag, Gamepad2, Inbox, Info, Languages,
   LifeBuoy, List, LocateFixed, Lock, LogOut, Mail, Map as MapIcon, MapPin, Menu, MessageCircle, Minus, Monitor, Moon, Mountain,
   Navigation, PanelLeftClose, PanelLeftOpen, Pencil, Plus, RefreshCw, Sailboat, Search, SendHorizontal, Settings, Shield, Ship,
   Sparkles, Sun, Thermometer, Timer, TriangleAlert, User, Users, Waves, Wind, X, ZoomIn, ZoomOut,
@@ -42,6 +42,7 @@ const ICONS = {
   export: FileDown,
   fishingBoat: Fish,
   flag: Flag,
+  game: Gamepad2,
   inbox: Inbox,
   info: Info,
   language: Languages,
