@@ -1,0 +1,12 @@
+{
+  "emailId": "sign-in-email",
+  "passwordId": "sign-in-password",
+  "emailMaxLength": 254,
+  "passwordMaxLength": 128,
+  "emailLabelKey": "auth:signIn.emailLabel",
+  "passwordLabelKey": "auth:signIn.passwordLabel",
+  "forgotKey": "auth:signIn.forgot",
+  "submitKey": "auth:signIn.submit",
+  "resendKey": "auth:signIn.resend",
+  "resentKey": "auth:signIn.resent"
+}

@@ -1,0 +1,6 @@
+{
+  "titleKey": "auth:signIn.title",
+  "introKey": "auth:signIn.intro",
+  "newHereKey": "auth:signIn.newHere",
+  "createKey": "auth:signIn.create"
+}
