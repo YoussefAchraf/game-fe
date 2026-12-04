@@ -9,6 +9,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Game modal (021): game.html next to index.html, shown in a modal outside the React root on the first
+  page load and reopened from the "Game" nav links; the build moves its inline code to hashed files (CSP).
+
+### Security
+- Same-origin framing only (frame-ancestors 'self', X-Frame-Options SAMEORIGIN) instead of none, for the
+  game iframe (021).
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

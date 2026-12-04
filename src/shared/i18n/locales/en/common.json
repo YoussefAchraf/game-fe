@@ -40,7 +40,9 @@
     "sessions": "Sessions",
     "account": "Account",
     "admin": "Exports",
-    "logSession": "Log session"
+    "logSession": "Log session",
+    "game": "Game",
+    "gameOpen": "Play Pingu saves the planet"
   },
   "footer": {
     "tagline": "Surf forecasts, a 45-second session logbook and anonymized water-quality data for coastal protection.",

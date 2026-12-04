@@ -71,6 +71,13 @@
   box-shadow: var(--shadow-focus);
 }
 
+.linkButton {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
 .linkActive {
   color: var(--color-primary);
 }

@@ -59,6 +59,7 @@ list read back from it - the proof that the whole chain is configured.
 | [Spot map and forecasts](docs/features/spots.md) | released | 0.2.0 | Browse surf spots on a clustered map or a searchable list, open a spot preview, and read its marine forecast (now, 24 hours, 7 days). |
 | [Surf session logbook](docs/features/sessions.md) | released | 0.2.0 | Log a surf session in under a minute (spot, times, crowd, products, visible pollution, notes), list my sessions by month, read and edit one. |
 | [Wake-up splash (server gate)](docs/features/server-status.md) | released | 0.1.0 | An animated splash says the server is waking up; the app appears only when the backend and its database are ready. |
+| [Game modal](docs/features/game.md) | in-progress | - | The "Pingu sauve la planete" game opens in a modal on the first page load and from the "Game" nav links. |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
 
@@ -95,6 +96,13 @@ Authorization is always enforced by the API; guards only shape the experience.
 
 <!-- AUTO-GENERATED:CHANGES:START -->
 <!-- Do not edit by hand: written by `npm run docs:readme` from docs/. -->
+
+**Unreleased (merged into dev)**
+
+_Added_
+- Game modal (021): game.html next to index.html, shown in a modal outside the React root on the first
+_Security_
+- Same-origin framing only (frame-ancestors 'self', X-Frame-Options SAMEORIGIN) instead of none, for the
 
 **0.3.0 - 2026-12-04**
 
